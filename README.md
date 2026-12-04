@@ -149,3 +149,18 @@ outcomes.expect(decision_id, result)  # the eval.result of the chosen option, if
 - `data/profiles.csv.gz` (read with `data.history.load_profiles`) holds mean and standard deviation of speed per segment, hour and weekday, tagged SIM. Rebuild with `uv run python -m data.history`.
 - The demand has no weekday pattern, so all weekdays are equal. Only hours 8, 9, 11, 15 and 18 are simulated; the rest borrow a profile and are marked `assumed`. `samples` is 0 where no vehicle was seen (the mean is then the free speed), and the standard deviation is 0 with fewer than two samples, so guard any z-score.
 - It is a gzipped CSV, not the Parquet file the plan names.
+
+## Benchmark and twin (A11)
+
+```powershell
+uv run python -m world.benchmark
+```
+
+Writes `data/results/benchmark.md` and `benchmark_runs.csv`: fixed-time, actuated and max-pressure signals on S01, S02 and S05 with 5 seeds, plus the executor's green corridor against fixed time for the ambulance. The full system is not in it until the decision and coordination modules exist.
+
+```python
+twin = Twin(publish)                # world.benchmark
+twin.attach(world, injector)        # before the world starts; publishes twin.kpi every 5 s
+```
+
+The twin gets the same scenario, seed and events, and no commands. If two simulations are too slow, record one with `record_twin(scenario, seconds)` and pass it as `Twin(publish, series=...)`; it is then labelled "precomputed, same seed" and does not include events triggered by hand. A twin that fails stops and reports `degraded`; the live world carries on. `twin.kpi` is an addition to the contract.

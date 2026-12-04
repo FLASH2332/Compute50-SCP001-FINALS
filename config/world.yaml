@@ -80,6 +80,15 @@ history:
     pm_peak: [17, 18, 19, 20]
   other_hours: offpeak
 
+# Benchmark (world/benchmark.py). Metrics cover `seconds` after `warmup_s`.
+benchmark:
+  scenarios: [S01, S02, S05]
+  seeds: [1, 2, 3, 4, 5]
+  warmup_s: 120
+  seconds: 900
+  workers: 6
+  max_green_s: 60
+
 # Rain effects are demo assumptions, applied as multipliers to each driver.
 weather:
   publish_every_s: 60

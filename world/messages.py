@@ -137,6 +137,15 @@ class OutcomeMeasure(Envelope):
     confounded: bool  # something else changed inside the windows
 
 
+class TwinKpi(Envelope):
+    """The live corridor beside the no-system twin. An addition to the contract."""
+
+    type: Literal["twin.kpi"] = "twin.kpi"
+    label: Literal["live, same seed", "precomputed, same seed"]
+    live: dict[str, float]
+    twin: dict[str, float]
+
+
 RestrictionKind = Literal["roadworks", "closure", "lane_closure", "waterlogging", "pothole", "event"]
 
 
