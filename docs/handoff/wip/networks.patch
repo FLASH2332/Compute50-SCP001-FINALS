@@ -10,12 +10,185 @@ index 9e5ec07..16cc6ab 100644
 +# Networks fetched from other projects (licences differ from ours): world/nets/fetch.py
 +world/nets/*/*
 +!world/nets/*/SOURCE.md
+diff --git a/brains/pipeline.py b/brains/pipeline.py
+index a246a53..69878b6 100644
+--- a/brains/pipeline.py
++++ b/brains/pipeline.py
+@@ -326,26 +326,47 @@ class DecisionPipeline:
+         return out
+ 
+     @classmethod
+-    def for_silk_board(
+-        cls, evaluator: Evaluator, net_info: NetInfo | None = None, **kwargs
++    def for_network(
++        cls, evaluator: Evaluator, net_info: NetInfo | None, graph, **kwargs
+     ) -> "DecisionPipeline":
+-        """Pipeline on Person A's real Silk Board graph: edges, upstream map and the
+-        segment -> signalised-junction map (junctions taken from net_info when given)."""
+-        from brains.silkboard_graph import load_silkboard_graph
+-
+-        controlled = {j.junction_id for j in net_info.junctions} if net_info else None
+-        g = load_silkboard_graph(controlled_junction_ids=controlled)
++        """Pipeline on any road graph (`brains.silkboard_graph.load_network_graph`): edges, upstream
++        map and segment -> signalised-junction map. `net_info` is sent in when given. Pass `profiles=`
++        for that network's normal speeds (the default store holds Silk Board's)."""
+         pipe = cls(
+             evaluator=evaluator,
+-            edges=g.edges,
+-            upstream_map=g.upstream_map,
+-            segment_to_junction=g.segment_to_junction,
++            edges=graph.edges,
++            upstream_map=graph.upstream_map,
++            segment_to_junction=graph.segment_to_junction,
+             **kwargs,
+         )
+         if net_info is not None:
+             pipe.process_message(net_info)
+         return pipe
+ 
++    @classmethod
++    def for_loaded_network(cls, evaluator: Evaluator, loaded, **kwargs) -> "DecisionPipeline":
++        """Pipeline on a `world.net_loader.LoadedNetwork`, with its own speed profiles (simulated if missing)."""
++        from brains.person_a_adapter import load_person_a_net_info
++        from brains.silkboard_graph import load_network_graph
++
++        net_info = load_person_a_net_info(loaded.net_info_path)
++        graph = load_network_graph(loaded.net_file, {j.junction_id for j in net_info.junctions})
++        if "profiles" not in kwargs:
++            kwargs["profiles"] = SpeedProfileStore()
++            kwargs["profiles"].load_from_person_a_csv(loaded.ensure_profiles())
++        return cls.for_network(evaluator, net_info, graph, **kwargs)
++
++    @classmethod
++    def for_silk_board(
++        cls, evaluator: Evaluator, net_info: NetInfo | None = None, **kwargs
++    ) -> "DecisionPipeline":
++        """Pipeline on Person A's real Silk Board graph: edges, upstream map and the
++        segment -> signalised-junction map (junctions taken from net_info when given)."""
++        from brains.silkboard_graph import load_silkboard_graph
++
++        controlled = {j.junction_id for j in net_info.junctions} if net_info else None
++        return cls.for_network(evaluator, net_info, load_silkboard_graph(controlled_junction_ids=controlled), **kwargs)
++
+     def train_forecaster(self, recording_path, net_info) -> dict:
+         """B3: train on a Person A road.state recording; keeps persistence where nothing beats it.
+ 
+diff --git a/brains/silkboard_graph.py b/brains/silkboard_graph.py
+index 94fb851..4e5f4ca 100644
+--- a/brains/silkboard_graph.py
++++ b/brains/silkboard_graph.py
+@@ -22,7 +22,7 @@ def load_silkboard_graph(
+     net_xml_gz: str | Path | None = None,
+     controlled_junction_ids: set[str] | None = None,
+ ) -> SilkBoardGraph:
+-    """Parse normal road edges & topology from `silkboard.net.xml.gz`."""
++    """Parse normal road edges & topology from `silkboard.net.xml.gz`, or any SUMO net (.net.xml or .gz)."""
+     if net_xml_gz is None:
+         net_xml_gz = (
+             Path(__file__).resolve().parent.parent
+@@ -31,7 +31,8 @@ def load_silkboard_graph(
+             / "silkboard.net.xml.gz"
+         )
+ 
+-    with gzip.open(Path(net_xml_gz), "rb") as f:
++    net_xml_gz = Path(net_xml_gz)
++    with (gzip.open(net_xml_gz, "rb") if net_xml_gz.suffix == ".gz" else open(net_xml_gz, "rb")) as f:
+         root = ET.parse(f).getroot()
+ 
+     edges: list[RoadEdge] = []
+@@ -66,3 +67,8 @@ def load_silkboard_graph(
+         upstream_map=upstream_map,
+         segment_to_junction=segment_to_junction,
+     )
++
++
++# Any network, not only Silk Board's: see world/net_loader.py
++NetworkGraph = SilkBoardGraph
++load_network_graph = load_silkboard_graph
+diff --git a/integration/params.py b/integration/params.py
+index b1bb8a1..38eece3 100644
+--- a/integration/params.py
++++ b/integration/params.py
+@@ -48,6 +48,11 @@ class Translator:
+         self._phases = {j: v["phases"] for j, v in net_info["junctions"].items()}
+         self._min_green = load_guard_config().min_green_s
+ 
++    @classmethod
++    def for_network(cls, loaded):
++        """A translator for a `world.net_loader.LoadedNetwork`."""
++        return cls(loaded.raw_net_info())
++
+     def greens(self, junction_id):
+         """SUMO phase indices of each green group, in the order of the Guard's p1, p2..."""
+         groups, open_group = [], False
+diff --git a/integration/run.py b/integration/run.py
+index 0bd03c1..3597f3f 100644
+--- a/integration/run.py
++++ b/integration/run.py
+@@ -46,7 +46,10 @@ UNKNOWN_CONFIDENCE = 0.5  # a plan about an incident nobody confirmed (demo valu
+ TIMEOUT_CHECK_S = 0.5
+ 
+ 
+-def raw_net_info():
++def raw_net_info(loaded=None):
++    """The net.info dict of Silk Board, or of a `world.net_loader.LoadedNetwork`."""
++    if loaded is not None:
++        return loaded.raw_net_info()
+     with gzip.open(NET_FILE, "rt", encoding="utf-8") as handle:
+         return json.load(handle)
+ 
+@@ -231,20 +234,31 @@ class System:
+         self.parser.start()
+         self.explainer = factories["Explainer"](llm)
+ 
+-        translator = Translator(raw_net_info())
++        loaded = None
++        if getattr(args, "network", None):
++            from world.net_loader import load
++            loaded = load(args.network)
++        translator = Translator(raw_net_info(loaded))
+         self.live = LiveWorld(self.bus.publish, scenario=args.scenario, seed=args.seed, speed=args.speed,
+                               twin=not args.no_twin)
+-        net = load_person_a_net_info(NET_FILE)
++        net = load_person_a_net_info(loaded.net_info_path if loaded else NET_FILE)
+         evaluator = evaluator or PersonAEvaluatorAdapter(LookAhead(self.live, translator))
+-        pipeline = DecisionPipeline.for_silk_board(evaluator, net_info=net)
+-        if RECORDING.exists():
++        if loaded:
++            pipeline = DecisionPipeline.for_loaded_network(evaluator, loaded)
++        else:
++            pipeline = DecisionPipeline.for_silk_board(evaluator, net_info=net)
++        if RECORDING.exists() and not loaded:  # the recording is Silk Board's
+             for _, _, note in pipeline.train_forecaster(RECORDING, net).values():
+                 log.info("forecaster: %s", note)
+         self.bridge = BrainBridge(self.bus, pipeline, translator, on_decision=self.live.expect)
+         self.bridge.attach()
+         self.bus.subscribe("exec.command", self.live.deliver, "executor")
+         self.bus.subscribe("obs.advisory", lambda m: self.live.deliver(messages.advisory_to_world(m)), "context")
+-        self.bus.publish(console_run.load_net_info())
++        if loaded:
++            from contracts.fixtures import Foreign
++            self.bus.publish(Foreign(type="net.info", source="world", ts_sim=0, provenance="SIM", **loaded.raw_net_info()))
++        else:
++            self.bus.publish(console_run.load_net_info())
+         await asyncio.to_thread(self.live.start)
+         self._timeouts = asyncio.create_task(self._watch_timeouts())
+         return self
+@@ -271,6 +285,8 @@ def parse_args(argv=None):
+     parser = argparse.ArgumentParser(prog="integration.run", description=__doc__.splitlines()[0])
+     parser.add_argument("--scenario", default="S02", help="a scenario in world/scenarios or a demand profile")
+     parser.add_argument("--seed", type=int, default=None, help="for a demand profile")
++    parser.add_argument("--network", default=None, help="a network in world/nets (see world/net_loader.py); "
++                        "--scenario is then one of its scenarios, e.g. cologne8/crash")
+     parser.add_argument("--speed", type=float, default=1.0, help="1 to 5")
+     parser.add_argument("--llm", choices=["off", "cache", "live"], default=None)
+     parser.add_argument("--no-ui", action="store_true")
 diff --git a/tests/a/test_net_loader.py b/tests/a/test_net_loader.py
 new file mode 100644
-index 0000000..0909a8e
+index 0000000..68430cf
 --- /dev/null
 +++ b/tests/a/test_net_loader.py
-@@ -0,0 +1,111 @@
+@@ -0,0 +1,122 @@
 +"""Other networks: RESCO cologne8 loaded into what the system needs (files fetched by world/nets/fetch.py)."""
 +
 +import pytest
@@ -127,6 +300,17 @@ index 0000000..0909a8e
 +    assert back[key].samples == profiles[key].samples
 +    assert any(p.samples > 0 and not p.assumed for k, p in profiles.items() if k[1] == 7)
 +    assert all(p.assumed for k, p in profiles.items() if k[1] == 3)
++
++
++def test_brain_and_translator_take_the_loaded_network(cologne):
++    from brains.pipeline import DecisionPipeline
++    from integration.params import Translator
++
++    pipe = DecisionPipeline.for_loaded_network(None, cologne, profiles=None)
++    assert set(pipe.edge_by_id) >= set(cologne.net_info.segments)
++    assert set(pipe.segment_to_junction.values()) == set(cologne.net_info.junctions)
++    junction = next(iter(cologne.net_info.junctions))
++    assert Translator.for_network(cologne).greens(junction)
 diff --git a/world/net_loader.py b/world/net_loader.py
 new file mode 100644
 index 0000000..1687def
