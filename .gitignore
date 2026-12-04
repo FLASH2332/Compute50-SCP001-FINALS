@@ -237,3 +237,6 @@ ui/dist/
 .claude/worktrees/
 data/trace.sqlite-*
 data/playbook.sqlite*
+
+# Benchmark datasets (fetched by bench/fetch_forecast_data.py)
+bench/data/*.h5

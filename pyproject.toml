@@ -5,6 +5,7 @@ requires-python = ">=3.11"
 dependencies = [
     "eclipse-sumo>=1.20",
     "fastapi>=0.165.1",
+    "h5py>=3.16.0",
     "httpx>=0.29.0",
     "libsumo>=1.20",
     "numpy>=1.24",

@@ -1,0 +1,37 @@
+dataset,horizon_min,model,mae,rmse,mape,n_test_targets,n_train_rows,fit_s,selected_on_val,source
+METR-LA,15,persistence,3.4981,6.4165,8.6075,1246016,300000,22.6,False,computed by us (REAL data)
+METR-LA,15,historical_avg,4.1869,7.8524,13.0348,1246016,300000,22.6,False,computed by us (REAL data)
+METR-LA,15,gbr,3.1965,5.7298,8.8746,1246016,300000,22.6,True,computed by us (REAL data)
+METR-LA,30,persistence,4.2058,8.0507,10.8549,1245398,300000,22.4,False,computed by us (REAL data)
+METR-LA,30,historical_avg,4.1881,7.8541,13.0396,1245398,300000,22.4,False,computed by us (REAL data)
+METR-LA,30,gbr,3.6566,6.6746,10.7079,1245398,300000,22.4,True,computed by us (REAL data)
+METR-LA,60,persistence,5.3819,10.3473,14.5399,1244162,300000,22.0,False,computed by us (REAL data)
+METR-LA,60,historical_avg,4.1903,7.8575,13.0494,1244162,300000,22.0,False,computed by us (REAL data)
+METR-LA,60,gbr,3.9971,7.4084,12.1311,1244162,300000,22.0,True,computed by us (REAL data)
+PEMS-BAY,15,persistence,1.5907,3.3844,3.2295,3385633,300000,21.9,False,computed by us (REAL data)
+PEMS-BAY,15,historical_avg,2.6294,5.2263,6.1736,3385633,300000,21.9,False,computed by us (REAL data)
+PEMS-BAY,15,gbr,1.5452,3.0522,3.383,3385633,300000,21.9,True,computed by us (REAL data)
+PEMS-BAY,30,persistence,2.1704,4.9457,4.6389,3384658,300000,21.5,False,computed by us (REAL data)
+PEMS-BAY,30,historical_avg,2.6294,5.2265,6.174,3384658,300000,21.5,False,computed by us (REAL data)
+PEMS-BAY,30,gbr,1.9791,4.0741,4.6302,3384658,300000,21.5,True,computed by us (REAL data)
+PEMS-BAY,60,persistence,3.0389,6.9822,6.8222,3382708,300000,19.5,False,computed by us (REAL data)
+PEMS-BAY,60,historical_avg,2.6296,5.2272,6.1754,3382708,300000,19.5,False,computed by us (REAL data)
+PEMS-BAY,60,gbr,2.2797,4.724,5.4553,3382708,300000,19.5,True,computed by us (REAL data)
+METR-LA,15,HA,4.16,7.8,13.0,,,,,published: Li et al. 2018 (DCRNN) Table 1
+METR-LA,30,HA,4.16,7.8,13.0,,,,,published: Li et al. 2018 (DCRNN) Table 1
+METR-LA,60,HA,4.16,7.8,13.0,,,,,published: Li et al. 2018 (DCRNN) Table 1
+METR-LA,15,ARIMA (Kalman),3.99,8.21,9.6,,,,,published: Li et al. 2018 (DCRNN) Table 1
+METR-LA,30,ARIMA (Kalman),5.15,10.45,12.7,,,,,published: Li et al. 2018 (DCRNN) Table 1
+METR-LA,60,ARIMA (Kalman),6.9,13.23,17.4,,,,,published: Li et al. 2018 (DCRNN) Table 1
+METR-LA,15,DCRNN,2.77,5.38,7.3,,,,,published: Li et al. 2018 (DCRNN) Table 1
+METR-LA,30,DCRNN,3.15,6.45,8.8,,,,,published: Li et al. 2018 (DCRNN) Table 1
+METR-LA,60,DCRNN,3.6,7.59,10.5,,,,,published: Li et al. 2018 (DCRNN) Table 1
+PEMS-BAY,15,HA,2.88,5.59,6.8,,,,,published: Li et al. 2018 (DCRNN) Table 1
+PEMS-BAY,30,HA,2.88,5.59,6.8,,,,,published: Li et al. 2018 (DCRNN) Table 1
+PEMS-BAY,60,HA,2.88,5.59,6.8,,,,,published: Li et al. 2018 (DCRNN) Table 1
+PEMS-BAY,15,ARIMA (Kalman),1.62,3.3,3.5,,,,,published: Li et al. 2018 (DCRNN) Table 1
+PEMS-BAY,30,ARIMA (Kalman),2.33,4.76,5.4,,,,,published: Li et al. 2018 (DCRNN) Table 1
+PEMS-BAY,60,ARIMA (Kalman),3.38,6.5,8.3,,,,,published: Li et al. 2018 (DCRNN) Table 1
+PEMS-BAY,15,DCRNN,1.38,2.95,2.9,,,,,published: Li et al. 2018 (DCRNN) Table 1
+PEMS-BAY,30,DCRNN,1.74,3.97,3.9,,,,,published: Li et al. 2018 (DCRNN) Table 1
+PEMS-BAY,60,DCRNN,2.07,4.74,4.9,,,,,published: Li et al. 2018 (DCRNN) Table 1
