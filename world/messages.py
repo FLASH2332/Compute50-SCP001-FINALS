@@ -104,6 +104,26 @@ class ExecResult(Envelope):
     detail: str = ""
 
 
+class EvalResult(Envelope):
+    """One option played forward on a copy of the live simulation.
+
+    Metrics are None unless status is "ok". `detail` (an addition to the contract) says why not.
+    """
+
+    type: Literal["eval.result"] = "eval.result"
+    plan_id: str
+    option_id: str
+    status: Literal["ok", "timeout", "error"]
+    horizon_s: float
+    delay_s: float | None = None  # vehicle-seconds lost below the allowed speed
+    queue_veh: int | None = None  # most halting vehicles on one detected approach
+    conflicts: int | None = None  # TTC conflicts, counted as safety.conflicts counts them
+    ev_eta_s: float | None = None  # None: no emergency vehicle; horizon_s: not arrived
+    disruption: int | None = None  # vehicles the option rerouted
+    equity: float | None = None  # delay on the approaches it touches, minus do-nothing's
+    detail: str = ""
+
+
 RestrictionKind = Literal["roadworks", "closure", "lane_closure", "waterlogging", "pothole", "event"]
 
 

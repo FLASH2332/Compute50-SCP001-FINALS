@@ -35,6 +35,9 @@ class Running:
     def step(self):
         pass
 
+    def carried(self):
+        """Re-apply what a saved simulation state forgets; called in a look-ahead copy."""
+
     def stop(self, status, detail=""):
         """Undo the effect and report `status`."""
         self.finish(status, detail)

@@ -108,3 +108,28 @@ weather.attach(world); context.attach(world)    # before the world starts
 - Most surface, lighting and heavy-vehicle values are defaults, listed in `assumed_fields`.
 - Rain effects are assumed multipliers (`config/world.yaml`).
 - Real weather: `load_history(cache_path, fetch)` then `weather.use_history(...)`. No fetcher or cached data is included yet.
+
+## Look-ahead (A7)
+
+```python
+evaluator = Evaluator(publish, executor=executor, weather=weather)   # world.evaluator
+evaluator.attach(world)                                              # before the world starts
+results = await evaluator.evaluate_plan(plan_id, options)            # do_nothing comes first
+evaluator.close()
+```
+
+Each option is played forward on a copy of the live simulation in its own process and returned as `eval.result` (`ok`, `timeout` or `error`; never an exception). Call it from the thread that steps the world. Horizon, budget and worker count are in `config/world.yaml`. Scripts that use it need an `if __name__ == "__main__":` guard (worker processes are spawned).
+
+Limits, measured with SUMO 1.29.0 on a 16-thread laptop:
+
+- **A copy is close to the live run, not identical.** SUMO does not save the sublane model's lane-change state. Over 600 s, copy against live: delay +0.1% to +3.8%, largest queue 2 to 4 vehicles higher, conflicts 6% to 8% lower. With the sublane model off, copies matched exactly. Differences between options of a few percent are within this error.
+- **Wall time.** 4 copies in parallel, 5 minutes into the run:
+
+  | Profile | 600 s horizon | 900 s horizon |
+  | --- | --- | --- |
+  | off-peak | 6.2 s | 8.2 s |
+  | AM peak | 13.6 s | 19.6 s |
+
+  With the 8 s budget, only off-peak at 600 s finishes; the others return `timeout`.
+- Not carried into a copy: events still to come from a scenario script, including the rest of a demand surge.
+- `eval.result.detail` is an addition to the contract (agree at Task 0).

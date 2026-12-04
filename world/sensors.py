@@ -86,6 +86,10 @@ class Sensors:
         for fault in (self._frozen, self._noise, self._delay):
             fault.pop(segment_id, None)
 
+    def drain_conflicts(self):
+        """Conflicts counted since the last safety.conflicts message, now cleared."""
+        return self._conflicts.drain()
+
     def _check(self, segment_id):
         if segment_id not in self._detectors:
             raise KeyError(f"no detector on segment {segment_id!r}")

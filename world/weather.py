@@ -54,6 +54,28 @@ class Weather:
         """Follow cached real observations by simulated hour of day."""
         self._history = dict(history)
 
+    def copy_state(self):
+        """What a look-ahead copy needs to carry on this weather."""
+        return {"rain_mm_h": self.rain_mm_h, "provenance": self._provenance,
+                "history": self._history, "dry": dict(self._dry)}
+
+    def adopt_state(self, state, world):
+        """Carry on the weather of `copy_state` (in a look-ahead copy) and re-apply it to every vehicle.
+
+        A saved state keeps each driver's values only to a few decimals, so they are set again
+        from the dry values. It also forgets `apparentDecel` (the braking others expect), which
+        rain leaves at the dry `decel`.
+        """
+        self._clear()
+        self.rain_mm_h, self._provenance = state["rain_mm_h"], state["provenance"]
+        self._history = state["history"]
+        self._dry = dict(state["dry"])
+        self._applied = dict.fromkeys(self._dry, "carried")
+        self._now = world.ts_sim
+        self._drive(world.conn.vehicle)
+        for vehicle in set(world.conn.vehicle.getIDList()) & set(self._dry):
+            world.conn.vehicle.setApparentDecel(vehicle, self._dry[vehicle][1])
+
     def _on_event(self, ts_sim, event):
         if event["type"] == "rain":
             self.set_rain(event["rain_mm_h"])

@@ -57,6 +57,11 @@ executor:
   min_green_s: 10            # a pre-emption never cuts a green shorter than this
   reroutes_per_step: 5       # diversions are staggered
 
+evaluator:
+  timeout_s: 8               # wall-clock budget per option; over it the option is "timeout"
+  max_workers: 4             # look-ahead copies running at once
+  horizon_s: 600             # simulated seconds each option is played forward (plan: 600-900)
+
 # Rain effects are demo assumptions, applied as multipliers to each driver.
 weather:
   publish_every_s: 60

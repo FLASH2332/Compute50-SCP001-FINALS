@@ -1,7 +1,5 @@
 """Signal retime and green corridor. Neither ever skips or shortens yellow or all-red."""
 
-from traci import trafficlight
-
 from world.actions.base import SETTINGS, Refused, Running, junction
 
 
@@ -30,11 +28,10 @@ class SignalRetime(Running):
                 raise Refused(f"phase {index} is not a green phase")
             if logic.phases[index].duration + delta < 1:
                 raise Refused(f"phase {index} would have no green left")
-        durations = [p.duration + deltas.get(i, 0) for i, p in enumerate(logic.phases)]
-        self.logic = trafficlight.Logic(
-            f"retime-{self.id}", logic.type, 0,
-            [trafficlight.Phase(d, p.state, d, d) for d, p in zip(durations, logic.phases)],
-        )
+        # plain values, not a TraCI Logic: a look-ahead copy installs it through libsumo
+        self.program = f"retime-{self.id}"
+        self.program_type = logic.type
+        self.new_phases = [(p.duration + deltas.get(i, 0), p.state) for i, p in enumerate(logic.phases)]
         self.installed = False
         self.ending = None
         self.phase = conn.trafficlight.getPhase(self.junction)
@@ -51,8 +48,9 @@ class SignalRetime(Running):
             self._switch(self.original)
             self.finish(*self.ending)
         elif not self.installed:
-            tl.setProgramLogic(self.junction, self.logic)
-            self._switch(self.logic.programID)
+            phases = [tl.Phase(d, state, d, d) for d, state in self.new_phases]
+            tl.setProgramLogic(self.junction, tl.Logic(self.program, self.program_type, 0, phases))
+            self._switch(self.program)
             self.installed = True
             self.ctx.report(self, "applied")
 

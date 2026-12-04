@@ -1,8 +1,7 @@
 """Diversion: send a share of traffic around `from_segment` by way of `via`."""
 
-from traci.exceptions import TraCIException
-
 from world.actions.base import SETTINGS, Refused, Running, chosen, lane_open, lanes, segment
+from world.sumo_env import sim_errors
 
 
 class Diversion(Running):
@@ -21,6 +20,14 @@ class Diversion(Running):
                 raise Refused(f"target road {s!r} is closed")
         self.claims = {f"diversion:{self.avoid}"}
         self.seen = set()
+        self.rerouted = set()
+
+    def carried(self):
+        """A saved state keeps the new routes but not the steering that made them."""
+        vehicles = self.ctx.conn.vehicle
+        for vehicle in sorted(self.rerouted & set(vehicles.getIDList())):
+            vehicles.setAdaptedTraveltime(vehicle, self.avoid, 1e6)
+            vehicles.setVia(vehicle, self.via)
 
     def step(self):
         vehicles = self.ctx.conn.vehicle
@@ -44,8 +51,9 @@ class Diversion(Running):
             vehicles.setAdaptedTraveltime(vehicle, self.avoid, 1e6)
             vehicles.setVia(vehicle, self.via)
             vehicles.rerouteTraveltime(vehicle, False)
-        except TraCIException:
+        except sim_errors():
             vehicles.setVia(vehicle, [])
             vehicles.setRoute(vehicle, original)  # no way round for this vehicle
             return 0
+        self.rerouted.add(vehicle)
         return 1

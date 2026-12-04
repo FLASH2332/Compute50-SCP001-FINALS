@@ -2,10 +2,9 @@
 
 import json
 
-from traci.exceptions import TraCIException
-
 from world.actions.base import Refused, Running, segment
 from world.network import FEATURES_FILE
+from world.sumo_env import sim_errors
 
 
 class Dispatch(Running):
@@ -31,7 +30,7 @@ class Dispatch(Running):
                 continue
             try:
                 edges = conn.simulation.findRoute(origin, self.location, vType=self.type).edges
-            except TraCIException:
+            except sim_errors():
                 continue
             if edges:
                 return list(edges)

@@ -39,6 +39,14 @@ class World:
     def pid(self):
         return self.conn._process.pid
 
+    @property
+    def scenario(self):
+        return self._run[0] if self._run else None
+
+    @property
+    def seed(self):
+        return self._run[1] if self._run else None
+
     def on_step(self, listener):
         """Call `listener(world)` after every simulation step."""
         self._listeners.append(listener)

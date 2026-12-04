@@ -1,10 +1,9 @@
 """Applies the Guard's commands to the simulation and undoes them."""
 
-from traci.exceptions import TraCIException
-
 from world.actions import KINDS, Refused
 from world.actions.base import SETTINGS
 from world.messages import ExecResult
+from world.sumo_env import sim_errors
 
 
 class Executor:
@@ -31,6 +30,28 @@ class Executor:
              "incident_id": a.command.action.incident_id, "expires_at_sim": a.ends_at}
             for a in self._running.values()
         ]
+
+    def action(self, action_id):
+        """The running action with this id, or None."""
+        return self._running.get(action_id)
+
+    def copy_actions(self):
+        """The active actions without their link to this executor, for a look-ahead copy."""
+        return {
+            "seen": set(self._seen),
+            "running": [(type(a), {k: v for k, v in vars(a).items() if k != "ctx"}) for a in self._running.values()],
+        }
+
+    def adopt_actions(self, copied, now):
+        """Carry on with actions from `copy_actions` (in a look-ahead copy of the simulation)."""
+        self._use(self._world)
+        self.now = now
+        self._seen = set(copied["seen"])
+        for kind, state in copied["running"]:
+            action = kind.__new__(kind)
+            vars(action).update(state, ctx=self)
+            self._running[action.id] = action
+            self._guarded(action, action.carried)
 
     def handle(self, command):
         """Consume one exec.command."""
@@ -88,7 +109,7 @@ class Executor:
         """Run part of an action; a TraCI error fails that action, not the simulation."""
         try:
             work()
-        except TraCIException as error:
+        except sim_errors() as error:
             action.finish("failed", str(error))
         if action.done:
             self._running.pop(action.id, None)
