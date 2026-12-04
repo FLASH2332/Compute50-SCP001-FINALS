@@ -1,0 +1,68 @@
+# Guard, Tier, Fusion, Detection, Forecasting, and Risk thresholds (demo defaults; not IRC-compliant).
+# All thresholds live in config/*.yaml per team rules.
+
+guard:
+  min_green_s: 10.0                  # R01
+  max_green_s: 60.0                  # R02
+  max_cycle_s: 150.0                 # R02
+  min_yellow_s: 3.0                  # R03
+  min_all_red_s: 2.0                 # R03
+  pedestrian_walk_speed_mps: 1.2     # R04: green + intergreen >= crossing_width / 1.2
+  max_green_delta_s: 10.0            # R06: above -> APPROVE
+  min_heavy_road_width_m: 6.0        # R07: no HGV/bus diversion if width < 6m or unpaved
+  school_windows:                    # R08: HH:MM-HH:MM local/sim time-of-day
+    - ["07:30", "09:00"]
+    - ["14:30", "16:00"]
+  max_diversion_share: 0.4           # R10
+  max_receiving_vc_ratio: 0.9        # R10
+  max_corridor_cross_red_s: 90.0     # R12
+  retime_cooldown_cycles: 2          # R15: <= 1 retime per junction per 2 cycles
+  low_confidence_threshold: 0.6      # Raises tier by 1 step (capped at APPROVE)
+  eval_required: false               # Stays false until A7 look-ahead evaluator is integrated
+  approval_timeout_s:
+    GREEN_CORRIDOR: 30.0
+    default: 120.0
+  corridor_timeout_max_junctions: 2
+  corridor_timeout_max_hold_s: 30.0
+  standing_approval_max_duration_s: 7200.0  # 2h max
+  allowed_vms_templates:
+    INCIDENT_AHEAD: ["segment_name", "distance_m"]
+    DIVERSION_ADVICE: ["from_name", "via_name"]
+    RAIN_SLOW: ["speed_kmh"]
+    EMERGENCY_CORRIDOR: ["road_name"]
+    LANE_CLOSED: ["segment_name", "lane_no"]
+
+fusion:
+  weights:
+    loop: 0.6
+    camera: 0.8
+    external_api: 0.5
+    probe: 0.5
+    report: 0.35
+  confirm_threshold: 0.8
+  confirm_min_sources: 2
+  suspect_threshold: 0.3
+  contradiction_multiplier: 0.5
+  stale_after_sim_s: 15.0
+
+incident:
+  z_score_threshold: -2.5
+  min_consecutive_samples: 3
+  no_profile_speed_ratio: 0.3
+  clear_after_sim_s: 60.0
+
+risk:
+  alert_on: 0.7
+  alert_off: 0.6
+
+chooser:
+  weights:
+    safety: 0.35
+    delay: 0.30
+    emergency: 0.20
+    disruption: 0.10
+    equity: 0.05
+  min_gain_over_do_nothing: 0.05
+
+replanner:
+  auto_revert_suppress_s: 600.0      # 10 min suppression after auto-revert

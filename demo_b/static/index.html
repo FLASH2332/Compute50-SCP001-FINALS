@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" href="data:," />
+  <title>COMPUTE 50 · Decisions &amp; Guard Control Room</title>
+  <style>
+    :root {
+      --bg: #050811;
+      --surface: #0b1120;
+      --panel: #10182b;
+      --card: #090f1d;
+      --border: #1e293b;
+      --border-hi: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --blue: #38bdf8;
+      --purple: #a78bfa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(ellipse at top left, #0f1b38 0%, var(--bg) 50%);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 24px;
+      background: rgba(7, 11, 20, 0.9);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .dot {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: var(--green); box-shadow: 0 0 10px var(--green);
+    }
+    .brand-title { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+    .badge {
+      padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600;
+      background: var(--panel); border: 1px solid var(--border-hi); color: #cbd5e1;
+    }
+    .badge-sim { border-color: #0284c766; color: #7dd3fc; background: #0c4a6e33; }
+    .prov {
+      display: inline-block; padding: 1px 5px; border-radius: 4px;
+      font-size: 10px; font-weight: 700; letter-spacing: 0.04em;
+      background: #1e293b; color: #94a3b8; border: 1px solid #334155;
+      vertical-align: middle; margin-left: 4px;
+    }
+    .prov-sim { background: #0c4a6e44; color: #38bdf8; border-color: #0284c755; }
+    .prov-real { background: #14532d44; color: #4ade80; border-color: #22c55e55; }
+    .prov-syn { background: #4c1d9544; color: #c4b5fd; border-color: #8b5cf655; }
+
+    .manual-banner {
+      background: linear-gradient(90deg, #7f1d1d, #991b1b);
+      color: #fee2e2; padding: 10px 24px; font-weight: 600; font-size: 13px;
+      display: none; border-bottom: 1px solid var(--red);
+    }
+    .controls {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      padding: 10px 24px; background: rgba(11, 17, 32, 0.85);
+      border-bottom: 1px solid var(--border);
+    }
+    .sep { width: 1px; height: 22px; background: var(--border-hi); margin: 0 4px; }
+    button {
+      cursor: pointer; border: 1px solid var(--border-hi); background: var(--panel);
+      color: var(--text); padding: 6px 12px; border-radius: 7px; font-size: 12.5px;
+      font-weight: 500; transition: all 0.14s ease;
+    }
+    button:hover { background: #1e293b; transform: translateY(-1px); }
+    button.primary { background: linear-gradient(135deg, #0284c7, #0369a1); border-color: #38bdf855; }
+    button.primary:hover { background: linear-gradient(135deg, #0ea5e9, #0284c7); }
+    button.purple { background: linear-gradient(135deg, #5b21b6, #4c1d95); border-color: #a78bfa55; }
+    button.danger { background: linear-gradient(135deg, #b91c1c, #991b1b); border-color: #f8717155; }
+    button.success { background: linear-gradient(135deg, #15803d, #166534); border-color: #4ade8055; }
+    button.ghost { background: transparent; color: var(--muted); }
+
+    .kpi-strip {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px;
+      padding: 16px 24px 0;
+    }
+    .kpi {
+      background: linear-gradient(180deg, #131c33, #0e1628);
+      border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px;
+    }
+    .kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .kpi-val { font-size: 22px; font-weight: 700; margin-top: 4px; }
+
+    .map-panel {
+      margin: 14px 24px 0;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+    }
+    .map-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .map-title { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--blue); font-weight: 700; }
+
+    main {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px;
+      padding: 16px 24px 28px;
+    }
+    @media (max-width: 1020px) {
+      main, .kpi-strip { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; min-height: 240px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+    }
+    h2 {
+      margin: 0 0 12px; font-size: 13px; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--blue);
+      border-bottom: 1px solid var(--border); padding-bottom: 8px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-left: 3px solid var(--blue); border-radius: 8px;
+      padding: 10px 12px; margin-bottom: 10px; font-size: 13px;
+    }
+    .card.ok { border-left-color: var(--green); }
+    .card.warn { border-left-color: var(--amber); }
+    .card.bad { border-left-color: var(--red); }
+    .card.purple { border-left-color: var(--purple); }
+    .pill {
+      display: inline-block; padding: 2px 7px; border-radius: 5px;
+      font-size: 10.5px; font-weight: 700; margin-right: 6px; letter-spacing: 0.03em;
+    }
+    .pill-ok { background: #14532d; color: #86efac; }
+    .pill-warn { background: #78350f; color: #fde68a; }
+    .pill-bad { background: #7f1d1d; color: #fca5a5; }
+    .pill-info { background: #0c4a6e; color: #7dd3fc; }
+    .pill-purple { background: #4c1d95; color: #ddd6fe; }
+    .rule-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+    .rchip {
+      font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 4px;
+      background: #14532d66; color: #86efac; border: 1px solid #22c55e33;
+    }
+    .rchip.fail { background: #7f1d1d66; color: #fca5a5; border-color: #ef444444; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .factor-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 14px; margin-top: 8px; }
+    .factor-row { font-size: 11px; color: #cbd5e1; }
+    .bar-bg { height: 6px; background: #1e293b; border-radius: 3px; overflow: hidden; margin-top: 3px; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, var(--amber), var(--red)); }
+    .bar-fill-ok { height: 100%; background: linear-gradient(90deg, #0ea5e9, #22c55e); }
+    .trace-row {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px; padding: 5px 0; border-bottom: 1px dashed #1e293b; color: #cbd5e1;
+    }
+    .chart-wrap {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px 12px; margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="dot"></span>
+      <span class="brand-title">COMPUTE 50 · Person B Decisions &amp; Guard</span>
+      <span class="badge badge-sim" id="sim-clock">ts_sim: 100s (12:00)</span>
+      <span class="badge" id="fc-badge">Forecaster: -</span>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <button id="btn-mode" onclick="toggleMode()">Switch to MANUAL Mode</button>
+    </div>
+  </header>
+
+  <div class="manual-banner" id="manual-banner">
+    MANUAL MODE ACTIVE — All AUTO and AUTO_NOTIFY actions raised to APPROVE. Standing approvals &amp; timeout fallbacks suspended.
+  </div>
+
+  <div class="controls">
+    <button class="primary" onclick="runScenario('S02')">S02: Crash (J3-J4)</button>
+    <button class="primary" onclick="runScenario('S05')">S05: Ambulance Corridor</button>
+    <button class="primary" onclick="runScenario('S07')">S07: School Zone (15:00)</button>
+    <button onclick="runScenario('S09')">S09: Heavy Rain</button>
+    <button class="success" onclick="runScenario('S22')">S22: Clear Incident</button>
+    <span class="sep"></span>
+    <button onclick="runScenario('S03')">S03: Fake Report</button>
+    <button class="danger" onclick="runScenario('S15')">S15: Illegal LLM Proposal</button>
+    <span class="sep"></span>
+    <button class="purple" onclick="runScenario('SILKBOARD')">A+B: Replay Silk Board</button>
+    <button onclick="runScenario('B10')">B10: 30-Ep Bandit</button>
+    <button class="ghost" onclick="runScenario('RESET')">Reset</button>
+  </div>
+
+  <section class="kpi-strip">
+    <div class="kpi"><div class="kpi-label">Active Incidents <span class="prov prov-sim">SIM</span></div><div class="kpi-val" id="kpi-inc">0</div></div>
+    <div class="kpi"><div class="kpi-label">Pending Approvals <span class="prov prov-real">REAL</span></div><div class="kpi-val" id="kpi-app">0</div></div>
+    <div class="kpi"><div class="kpi-label">Executed Commands <span class="prov prov-sim">SIM</span></div><div class="kpi-val" id="kpi-cmd">0</div></div>
+    <div class="kpi"><div class="kpi-label">Guard Blocks / Refusals</div><div class="kpi-val" id="kpi-blk">0</div></div>
+    <div class="kpi"><div class="kpi-label">Authority Mode</div><div class="kpi-val" id="kpi-mode">AUTO</div></div>
+  </section>
+
+  <section class="map-panel">
+    <div class="map-head">
+      <span class="map-title">Corridor State Schematic (Mainline J1–J4 &amp; Diversion Alternates) <span class="prov prov-sim">SIM</span></span>
+      <span class="muted" id="map-legend">Green = Free Flow · Red = Crash / High Risk · Amber = Diversion</span>
+    </div>
+    <svg id="corridor-svg" viewBox="0 0 920 155" width="100%" height="155"></svg>
+  </section>
+
+  <main>
+    <section class="panel">
+      <h2><span>Incidents, Risk, Forecast &amp; Recovery</span><span class="prov prov-sim">SIM</span></h2>
+      <div id="silkboard-box"></div>
+      <div id="incidents-box"><span class="muted">No active incidents.</span></div>
+      <div id="recovery-box"></div>
+      <div id="risk-box"></div>
+      <div id="forecast-box"></div>
+    </section>
+
+    <section class="panel">
+      <h2><span>Approval Queue (B6 Guard)</span><span class="prov prov-real">WALL CLOCK</span></h2>
+      <div id="approvals-box"><span class="muted">No pending approvals.</span></div>
+    </section>
+
+    <section class="panel">
+      <h2><span>Scorecard &amp; Decision Comparison (B7)</span><span class="prov prov-syn">SYNTHETIC EVAL</span></h2>
+      <div id="scorecard-box"><span class="muted">Run a decision scenario (S02, S05, S07) to inspect option scores vs do-nothing.</span></div>
+    </section>
+
+    <section class="panel">
+      <h2><span>Guard Commands, Blocks &amp; Reverts</span><span class="prov prov-sim">GUARD ONLY</span></h2>
+      <div id="blocks-box"></div>
+      <div id="reverts-box"></div>
+      <div id="commands-box"><span class="muted">No commands executed yet.</span></div>
+    </section>
+
+    <section class="panel">
+      <h2><span>Bandit Learning Curve (B10)</span><span class="prov prov-sim">30 EPISODES</span></h2>
+      <div id="bandit-box"><span class="muted">Click "B10: 30-Ep Bandit" to run Thompson sampling rehearsal.</span></div>
+    </section>
+
+    <section class="panel">
+      <h2><span>Live Agent Trace</span><span class="prov prov-sim">EVENT BUS</span></h2>
+      <div id="trace-box"><span class="muted">Waiting for events...</span></div>
+    </section>
+  </main>
+
+  <script>
+    let currentState = null;
+
+    async function fetchState() {
+      const res = await fetch('/api/state');
+      currentState = await res.json();
+      render(currentState);
+    }
+
+    async function runScenario(id) {
+      const res = await fetch(`/api/scenario/${id}`, { method: 'POST' });
+      currentState = await res.json();
+      render(currentState);
+    }
+
+    async function toggleMode() {
+      const nextMode = currentState && currentState.manual_mode ? 'auto' : 'manual';
+      const res = await fetch('/api/mode', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: nextMode, operator_id: 'op-1', reason: 'UI toggle' }),
+      });
+      currentState = await res.json();
+      render(currentState);
+    }
+
+    async function sendDecision(decisionId, actionIds, decision) {
+      const reason = decision === 'reject' ? 'operator rejected in console' : '';
+      const res = await fetch('/api/approve', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          decision_id: decisionId,
+          action_ids: actionIds,
+          decision,
+          operator_id: 'op-1',
+          reason,
+        }),
+      });
+      currentState = await res.json();
+      render(currentState);
+    }
+
+    function renderCorridorSvg(s) {
+      const incSegs = new Set(s.incidents.map(i => i.segment_id));
+      const riskSegs = new Set(s.risk_events.filter(r => r.alert).map(r => r.segment_id));
+      const divSegs = new Set();
+      s.executed_commands.forEach(c => {
+        if (c.action && c.action.params && Array.isArray(c.action.params.via_route)) {
+          c.action.params.via_route.forEach(x => divSegs.add(x));
+        }
+      });
+
+      const segColor = (sid) => {
+        if (incSegs.has(sid) || riskSegs.has(sid)) return '#ef4444';
+        if (divSegs.has(sid)) return '#f59e0b';
+        return '#22c55e';
+      };
+
+      const crashBadge = (incSegs.has('seg-3') || riskSegs.has('seg-3'))
+        ? `<circle cx="620" cy="30" r="10" fill="#ef4444"/><text x="620" y="34" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">!</text>`
+        : '';
+
+      document.getElementById('corridor-svg').innerHTML = `
+        <!-- Mainline J1 -> J2 -> J3 -> J4 -->
+        <line x1="80" y1="30" x2="290" y2="30" stroke="${segColor('seg-1')}" stroke-width="6" stroke-linecap="round"/>
+        <text x="185" y="18" text-anchor="middle" fill="#cbd5e1" font-size="11">seg-1</text>
+
+        <line x1="290" y1="30" x2="510" y2="30" stroke="${segColor('seg-2')}" stroke-width="6" stroke-linecap="round"/>
+        <text x="400" y="18" text-anchor="middle" fill="#cbd5e1" font-size="11">seg-2</text>
+
+        <line x1="510" y1="30" x2="730" y2="30" stroke="${segColor('seg-3')}" stroke-width="6" stroke-linecap="round"/>
+        <text x="620" y="18" text-anchor="middle" fill="#cbd5e1" font-size="11">seg-3</text>
+        ${crashBadge}
+
+        <!-- Alternate routes J2 -> J4 (non-overlapping Bezier peaks & labels) -->
+        <path d="M 290 30 Q 510 90 730 30" fill="none" stroke="${segColor('seg-alt')}" stroke-width="4" stroke-dasharray="6 4"/>
+        <text x="510" y="75" text-anchor="middle" fill="#cbd5e1" font-size="11">seg-alt (Bypass 7.5m)</text>
+
+        <path d="M 290 30 Q 510 150 730 30" fill="none" stroke="#64748b" stroke-width="3" stroke-dasharray="4 4"/>
+        <text x="510" y="106" text-anchor="middle" fill="#fde68a" font-size="11">seg-school (School Zone 07:30–09:00 / 14:30–16:00)</text>
+
+        <path d="M 290 30 Q 510 210 730 30" fill="none" stroke="#475569" stroke-width="2.5" stroke-dasharray="3 4"/>
+        <text x="510" y="137" text-anchor="middle" fill="#94a3b8" font-size="10.5">seg-narrow (4.5m — HGV/Bus Blocked)</text>
+
+        <!-- Junction nodes -->
+        ${[['J1', 80], ['J2', 290], ['J3', 510], ['J4', 730]].map(([id, x]) => `
+          <circle cx="${x}" cy="30" r="15" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5"/>
+          <text x="${x}" y="34" text-anchor="middle" fill="#f8fafc" font-size="12" font-weight="700">${id}</text>
+        `).join('')}
+
+        <rect x="775" y="14" width="125" height="32" rx="6" fill="#0b1222" stroke="#334155"/>
+        <text x="837" y="34" text-anchor="middle" fill="#7dd3fc" font-size="11" font-weight="600">Hospital / Exit</text>
+      `;
+    }
+
+    function renderCurveSvg(curve) {
+      const w = 440, h = 135, padL = 36, padR = 14, padT = 16, padB = 24;
+      const pts = curve.map((pt, i) => {
+        const x = padL + (i / Math.max(1, curve.length - 1)) * (w - padL - padR);
+        const y = h - padB - pt.cumulative_win_rate * (h - padT - padB);
+        return [x, y];
+      });
+      const line = pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+      const area = `${padL},${h - padB} ${line} ${pts[pts.length - 1][0].toFixed(1)},${h - padB}`;
+      const last = curve[curve.length - 1];
+      return `
+        <div class="chart-wrap">
+          <div style="display:flex; justify-content:space-between; margin-bottom:6px; font-size:12.5px;">
+            <span><span class="pill pill-ok">B10</span> 30-Episode Thompson Sampling</span>
+            <strong>Final win rate: ${(last.cumulative_win_rate * 100).toFixed(1)}%</strong>
+          </div>
+          <svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}">
+            <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${h - padB}" stroke="#334155"/>
+            <line x1="${padL}" y1="${h - padB}" x2="${w - padR}" y2="${h - padB}" stroke="#334155"/>
+            <text x="4" y="${padT + 4}" fill="#94a3b8" font-size="10">100%</text>
+            <text x="10" y="${h - padB}" fill="#94a3b8" font-size="10">0%</text>
+            <text x="${padL}" y="${h - 6}" fill="#94a3b8" font-size="10">Ep 1</text>
+            <text x="${w - 42}" y="${h - 6}" fill="#94a3b8" font-size="10">Ep 30</text>
+            <polygon points="${area}" fill="#38bdf822"/>
+            <polyline fill="none" stroke="#38bdf8" stroke-width="2.5" points="${line}"/>
+          </svg>
+        </div>`;
+    }
+
+    function render(s) {
+      document.getElementById('sim-clock').textContent = `ts_sim: ${s.sim_time}s (${s.hhmm})`;
+      document.getElementById('fc-badge').textContent =
+        `Forecaster: ${s.forecast_report.selected} (RMSE ${s.forecast_report.gbr_rmse} vs pers ${s.forecast_report.persistence_rmse})`;
+
+      const pendingCount = s.pending_decisions.filter(d => (s.decision_status[d.decision_id] || 'PENDING') === 'PENDING').length;
+      document.getElementById('kpi-inc').textContent = s.incidents.length;
+      document.getElementById('kpi-app').textContent = pendingCount;
+      document.getElementById('kpi-cmd').textContent = s.executed_commands.length;
+      document.getElementById('kpi-blk').textContent = s.blocked_records.length + s.refusals.length;
+      document.getElementById('kpi-mode').textContent = s.manual_mode ? 'MANUAL' : 'AUTO';
+      document.getElementById('kpi-mode').style.color = s.manual_mode ? '#f87171' : '#4ade80';
+
+      const banner = document.getElementById('manual-banner');
+      const modeBtn = document.getElementById('btn-mode');
+      banner.style.display = s.manual_mode ? 'block' : 'none';
+      modeBtn.textContent = s.manual_mode ? 'Switch to AUTO Mode' : 'Switch to MANUAL Mode';
+
+      renderCorridorSvg(s);
+
+      // Silk Board A+B Replay card
+      document.getElementById('silkboard-box').innerHTML = s.silkboard_summary
+        ? `<div class="card purple">
+             <span class="pill pill-purple">A+B SILK BOARD</span>
+             <strong>${s.silkboard_summary.corridor}</strong>
+             <div class="muted" style="margin-top:4px;">
+               ${s.silkboard_summary.segments} segments · ${s.silkboard_summary.junctions} signalised junctions ·
+               ${s.silkboard_summary.ticks_replayed} AM-peak ticks replayed ·
+               <strong>${s.silkboard_summary.false_crash_alarms}</strong> false crash alarms
+             </div>
+           </div>`
+        : '';
+
+      // Incidents
+      const incBox = document.getElementById('incidents-box');
+      incBox.innerHTML = s.incidents.length
+        ? s.incidents.map(i => `
+            <div class="card warn">
+              <span class="pill pill-warn">${i.status}</span>
+              <strong>${i.kind.toUpperCase()}</strong> on <code>${i.segment_id}</code>
+              <span class="muted">· confidence ${(i.confidence * 100).toFixed(0)}%</span>
+            </div>`).join('')
+        : '<span class="muted">No active incidents.</span>';
+
+      document.getElementById('recovery-box').innerHTML = s.recovery
+        ? `<div class="card ok"><span class="pill pill-ok">X3 RECOVERY</span> <code>${s.recovery.segment_id}</code>: <strong>${s.recovery.text}</strong></div>`
+        : '';
+
+      document.getElementById('risk-box').innerHTML = s.risk_events.map(r => {
+        const bars = Object.entries(r.factors)
+          .filter(([, v]) => v > 0)
+          .map(([k, v]) => `
+            <div class="factor-row">
+              <span>${k}: ${v.toFixed(2)}</span>
+              <div class="bar-bg"><div class="bar-fill" style="width:${Math.min(100, v * 400)}%"></div></div>
+            </div>`).join('');
+        return `
+          <div class="card ${r.alert ? 'bad' : 'warn'}">
+            <span class="pill ${r.alert ? 'pill-bad' : 'pill-warn'}">RISK ${r.score.toFixed(2)}</span>
+            <code>${r.segment_id}</code> <span class="muted">(alert=${r.alert})</span>
+            <div class="factor-grid">${bars}</div>
+          </div>`;
+      }).join('');
+
+      document.getElementById('forecast-box').innerHTML = s.forecasts.slice(-2).map(f => `
+        <div class="card ok">
+          <span class="pill pill-ok">FORECAST ${f.horizon_s}s</span>
+          <code>${f.segment_id}</code>: <strong>${f.speed} m/s</strong>
+          <span class="muted">[${f.low}, ${f.high}] via ${f.model_id}</span>
+        </div>`).join('');
+
+      // Approvals
+      const appBox = document.getElementById('approvals-box');
+      appBox.innerHTML = s.pending_decisions.length
+        ? s.pending_decisions.map(d => {
+            const st = s.decision_status[d.decision_id] || 'PENDING';
+            const actionIds = d.verdicts.filter(v => v.tier === 2 || v.tier === 3).map(v => v.action_id);
+            const chips = d.verdicts.flatMap(v => v.checks).map(c =>
+              `<span class="rchip ${c.passed ? '' : 'fail'}" title="${c.detail}">${c.rule_id}</span>`
+            ).join('');
+            const statusPill = st === 'APPROVED'
+              ? '<span class="pill pill-ok">APPROVED</span>'
+              : st === 'REJECTED'
+              ? '<span class="pill pill-bad">REJECTED</span>'
+              : '<span class="pill pill-warn">APPROVE</span>';
+            const buttons = st === 'PENDING'
+              ? `<button class="success" onclick='sendDecision("${d.decision_id}", ${JSON.stringify(actionIds)}, "approve")'>Approve</button>
+                 <button class="danger" onclick='sendDecision("${d.decision_id}", ${JSON.stringify(actionIds)}, "reject")'>Reject</button>`
+              : `<button class="ghost" onclick='sendDecision("${d.decision_id}", ${JSON.stringify(actionIds)}, "approve")'>Test Double-Approve (S34)</button>`;
+            return `
+              <div class="card ${st === 'APPROVED' ? 'ok' : st === 'REJECTED' ? 'bad' : 'warn'}">
+                <div>${statusPill} Decision <code>${d.decision_id}</code> · option <code>${d.option_id}</code> · timeout ${d.timeout_s}s</div>
+                <div class="muted" style="margin-top:4px;">Actions: ${actionIds.join(', ')} · safe_subset: ${d.fallback_action_ids.join(', ') || 'none'}</div>
+                <div class="rule-chips">${chips}</div>
+                <div style="margin-top:10px; display:flex; gap:8px;">${buttons}</div>
+              </div>`;
+          }).join('')
+        : '<span class="muted">No pending approvals.</span>';
+
+      // Scorecard
+      const scBox = document.getElementById('scorecard-box');
+      if (s.last_scorecard) {
+        const sc = s.last_scorecard;
+        scBox.innerHTML = `
+          <div class="card ok">
+            <span class="pill pill-info">${sc.scenario}</span>
+            Chosen option: <strong>${sc.chosen}</strong>
+            <div class="muted" style="margin-top:4px;">Weights: safety 35% · delay 30% · emergency 20% · disruption 10% · equity 5%</div>
+          </div>` + sc.scores.map(opt => {
+            const pct = Math.max(0, Math.min(100, (opt.total + 0.1) * 150));
+            return `
+              <div class="card">
+                <div style="display:flex; justify-content:space-between;">
+                  <strong>${opt.option_id}</strong>
+                  <span>Score vs do-nothing: <strong>${(opt.total * 100).toFixed(1)}%</strong></span>
+                </div>
+                <div class="bar-bg"><div class="bar-fill-ok" style="width:${pct}%"></div></div>
+              </div>`;
+          }).join('');
+      } else {
+        scBox.innerHTML = '<span class="muted">Run a decision scenario (S02, S05, S07) to inspect option scores vs do-nothing.</span>';
+      }
+
+      // Blocks, Reverts & Commands
+      document.getElementById('blocks-box').innerHTML = [
+        ...s.blocked_records.map(b => `<div class="card bad"><span class="pill pill-bad">BLOCKED (${b.scenario})</span> <code>${b.option_id}</code> failed <strong>${b.rules.join(', ')}</strong></div>`),
+        ...s.refusals.map(r => `<div class="card bad"><span class="pill pill-bad">REFUSED</span> <code>${r.action_id}</code>: ${r.reason}</div>`),
+      ].join('');
+
+      document.getElementById('reverts-box').innerHTML = s.reverted_actions.map(rv => `
+        <div class="card warn"><span class="pill pill-warn">REVERTED (S22)</span> <strong>${rv.kind}</strong> (<code>${rv.action_id}</code>)</div>`).join('');
+
+      const cmdBox = document.getElementById('commands-box');
+      cmdBox.innerHTML = s.executed_commands.length
+        ? s.executed_commands.map(c => `
+            <div class="card ok">
+              <span class="pill pill-ok">EXEC.COMMAND</span>
+              <strong>${c.action.kind}</strong> (<code>${c.action.action_id}</code>) · by <em>${c.authorised_by}</em>
+            </div>`).join('')
+        : '<span class="muted">No commands executed yet.</span>';
+
+      // Bandit + Trace
+      document.getElementById('bandit-box').innerHTML = s.learning_curve.length
+        ? renderCurveSvg(s.learning_curve)
+        : '<span class="muted">Click "B10: 30-Ep Bandit" to run Thompson sampling rehearsal.</span>';
+
+      document.getElementById('trace-box').innerHTML = s.trace_log.length
+        ? s.trace_log.map(t => `<div class="trace-row">[t=${t.ts_sim}] <strong>${t.stage}</strong>: ${t.detail}</div>`).join('')
+        : '<span class="muted">Waiting for events...</span>';
+    }
+
+    fetchState();
+  </script>
+</body>
+</html>
