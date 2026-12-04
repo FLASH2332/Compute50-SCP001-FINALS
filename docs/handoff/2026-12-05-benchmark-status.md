@@ -41,3 +41,9 @@ git apply --3way docs/handoff/wip/<name>.patch
 - **OpenCity data** (blocked from the cloud container): "Bengaluru City Traffic Signal Data" (signal timings for the 7 corridor junctions), Traffic Police station-wise crashes 2024 and crash records 2007–2024, black-spot list, Hebbal–Silk Board tunnel DPR / classified counts. Download by hand into `data/real/raw/` to wire them in.
 - **LLM comparison**: real models (Qwen3 8B q4, one other 8–9B, one 3B) still to be run on the 8 GB VRAM machine; delete any stub rows before sharing results.
 - **Tell B**: option (a) changes `brains/incident.py` (a camera crash report with confidence ≥ 0.8 can start an incident); the `keyless` provider flag in `coordinator/llm_client.py`.
+
+## Decided (user, 2026-12-05)
+
+- A's benchmark numbers in `data/results/` stay as the **initial run** (made before the real-data defaults); new runs are compared against them, not overwritten silently.
+- The heavy BMTC bus load (~20 % of vehicles) stays: it comes from the real timetable.
+- Default weather stays the real (dry) typical day. Rain is already triggerable with the `rain` event (`{type: rain, rain_mm_h: 25}`, used by S09 and S23). Later: a console/API route to fire `rain` (and other events) during a live run, since none exists yet.
