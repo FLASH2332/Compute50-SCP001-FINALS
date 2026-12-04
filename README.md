@@ -32,3 +32,19 @@ Measured with SUMO 1.29.0 on a 3x3 test grid:
 - Replaying from the same seed matched.
 
 Not yet checked: SSM data after a load.
+
+## Corridor (A1)
+
+Silk Board, Bengaluru, with 7 signalised junctions (listed in `config/world.yaml`). Map data © OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright).
+
+```powershell
+uv run python -m world.build_network
+```
+
+This rebuilds `world/net/` from the map extract in `world/net/raw/`. In Python, `world.network` provides `sumo_args(profile, seed)` and `load_network_info()`.
+
+Know before using it:
+
+- Other signals in the imported map are turned into priority junctions.
+- Most road widths are not in OpenStreetMap. They come from SUMO lane defaults and are listed in `assumed_fields`.
+- Signal programs, sidewalks, crossings, demand and the vehicle mix are generated or assumed, not measured.

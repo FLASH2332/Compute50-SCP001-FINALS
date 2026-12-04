@@ -1,0 +1,8 @@
+<additional>
+    <vType id="two_wheeler" vClass="motorcycle" length="2.0" width="0.8" minGap="1.0" minGapLat="0.3" latAlignment="arbitrary"/>
+    <vType id="auto" vClass="taxi" length="2.8" width="1.4" minGap="1.2" minGapLat="0.4" maxSpeed="13.9" latAlignment="arbitrary"/>
+    <vType id="car" vClass="passenger" length="4.3" width="1.8" minGapLat="0.5"/>
+    <vType id="bus" vClass="bus" length="11.0" width="2.6" accel="1.2" maxSpeed="19.4"/>
+    <vType id="truck" vClass="truck" length="9.0" width="2.5" accel="1.0" maxSpeed="19.4"/>
+    <vTypeDistribution id="mix" vTypes="two_wheeler auto car bus truck" probabilities="0.45 0.15 0.3 0.04 0.06"/>
+</additional>

@@ -1,0 +1,43 @@
+# Person A. Demo defaults, not IRC-compliant values.
+area:
+  name: Silk Board, Bengaluru
+  # west, south, east, north (WGS84)
+  bbox: [77.611, 12.912, 77.634, 12.932]
+
+signals:
+  cycle_s: 90
+  yellow_s: 3
+  all_red_s: 2
+
+# The signalised junctions of the corridor. Every other signal in the import is
+# turned into a priority junction.
+junctions:
+  GS_cluster_10282769895_10775075568_11964440742_11964440743: Hosur Road / Madiwala Sarjapura Road
+  joinedS_11348815671_cluster_10043935988_10043935989_1070361799: Hosur Road / Mahayogi Vemana Road
+  joinedS_494271080_cluster_10282796509_10855370147_2971089260_3805003790_#1more_cluster_10282796511_1723795924_306594280: Silk Board
+  joinedS_11307884035_cluster_1070361724_11882719580_11882719587_11882719591_#7more: Mahayogi Vemana Road / Sarjapura Road
+  cluster_13058420509_2571434008_308915752_6137597661: Sarjapura Road
+  cluster_11809900885_11809900886_1837005138_260911861_#1more: Madiwala Sarjapura Road / Sarjapura Road
+  joinedS_12074449280_cluster_12074449281_1759977210_cluster_12074449285_12074449291: 8th Main Road / Sarjapura Road
+
+# Used when OpenStreetMap has no width or lane tag (listed in assumed_fields).
+feature_search_radius_m: 150
+
+# Origin and destination edges for the diversion demo (longitude, latitude).
+demo_od_points:
+  origin: [77.6229, 12.9165]
+  destination: [77.6209, 12.9278]
+
+demand:
+  duration_s: 4500
+  seed: 42
+  # start: simulated time of day in seconds; period_s: one departure every N seconds
+  profiles:
+    offpeak: {start: 39600, period_s: 2.0}
+    am_peak: {start: 30600, period_s: 1.0}
+    pm_peak: {start: 64800, period_s: 1.1}
+    school_exit: {start: 54000, period_s: 1.4}
+  # Assumed vehicle shares, not measured.
+  mix: {two_wheeler: 0.45, auto: 0.15, car: 0.30, bus: 0.04, truck: 0.06}
+
+sublane_resolution_m: 0.8
