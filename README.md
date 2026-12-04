@@ -48,3 +48,7 @@ Know before using it:
 - Other signals in the imported map are turned into priority junctions.
 - Most road widths are not in OpenStreetMap. They come from SUMO lane defaults and are listed in `assumed_fields`.
 - Signal programs, sidewalks, crossings, demand and the vehicle mix are generated or assumed, not measured.
+
+## Running the world (A2)
+
+`world.bridge.World(publish=...)` runs SUMO: `start(seed, scenario)`, `tick()` (paced, 1x to 5x), `step()` (unpaced), `pause()`, `resume()`, `reset()`, `close()`. `scenario` is a demand profile name for now. Register sensors with `on_step`.
