@@ -6,10 +6,24 @@ export const sortCards = (cards: Card[]) =>
 
 export const pending = (cards: Card[]) => cards.filter(c => c.status === undefined || c.status === 'pending')
 
-/** Sends at most once; later calls return the first result (buttons also disable, this is the backstop). */
-export function once<A extends any[], R>(fn: (...a: A) => Promise<R>) {
-  let p: Promise<R> | null = null
-  return (...a: A) => (p ??= fn(...a))
+/**
+ * One response per click-through: ignores calls while one is in flight or after it was accepted/409.
+ * A failed attempt (400, network) unlocks so the operator can retry. Buttons also disable; this is the backstop.
+ */
+export function createSubmitter<A extends any[]>(send: (...a: A) => Promise<{ status: number; body?: any }>) {
+  let locked = false
+  return async (...a: A) => {
+    if (locked) return null
+    locked = true
+    try {
+      const r = await send(...a)
+      if (r.status !== 200 && r.status !== 409) locked = false
+      return r
+    } catch (e) {
+      locked = false
+      throw e
+    }
+  }
 }
 
 export const reasonOk = (r: string | undefined | null) => !!r && r.trim().length > 0
