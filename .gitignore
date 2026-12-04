@@ -225,3 +225,6 @@ __marimo__/
 CLAUDE.md 
 CLAUDE.local.md
 .pytest_tmp/
+
+# Downloaded model weights (not committed)
+vision/weights/
