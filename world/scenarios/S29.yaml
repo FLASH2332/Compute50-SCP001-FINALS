@@ -1,0 +1,5 @@
+# Breakdown in one lane. `at` is seconds after the start.
+seed: 2
+profile: am_peak
+events:
+  - {at: 120, type: breakdown, id: breakdown1, segment: "464465165#0", position: 0.7}

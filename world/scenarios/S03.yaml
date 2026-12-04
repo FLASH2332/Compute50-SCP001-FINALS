@@ -1,0 +1,4 @@
+# Fake report while sensors are normal (the report comes from C). `at` is seconds after the start.
+seed: 2
+profile: offpeak
+events: []

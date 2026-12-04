@@ -143,7 +143,11 @@ def demo_od(net):
 
 
 def build_detectors():
-    """An area detector and an entry loop on every lane approaching a signalised junction."""
+    """An area detector and an entry loop on every lane approaching a signalised junction.
+
+    The map splits roads into short pieces, so coverage continues upstream, piece by
+    piece, until `detector_length_m` is covered or another road joins.
+    """
     net = sumolib.net.readNet(str(NET_FILE), withPrograms=True)
     approaches = {}
     for tls in net.getTrafficLights():
@@ -152,13 +156,21 @@ def build_detectors():
             for edge in node.getIncoming():
                 if edge.allows("passenger") and edge.getFromNode() not in nodes:
                     approaches[edge.getID()] = edge
-    lines = []
+    covered = {}  # edge id -> (edge, metres from its downstream end)
     for _, edge in sorted(approaches.items()):
+        left = float(CONFIG["sensors"]["detector_length_m"])
+        while edge is not None and left > 1 and edge.getID() not in covered:
+            covered[edge.getID()] = (edge, min(left, edge.getLength()))
+            left -= edge.getLength()
+            before = [e for e in edge.getIncoming() if e.allows("passenger")]
+            edge = before[0] if len(before) == 1 else None
+    lines = []
+    for _, (edge, metres) in sorted(covered.items()):
         for lane in edge.getLanes():
             if not lane.allows("passenger"):
                 continue
             end = lane.getLength()
-            start = max(0.0, end - CONFIG["sensors"]["detector_length_m"])
+            start = max(0.0, end - metres)
             lines.append(f'    <laneAreaDetector id="e2_{lane.getID()}" lane="{lane.getID()}" pos="{start:.2f}" endPos="{end:.2f}" period="60" file="NUL" friendlyPos="true"/>')
             lines.append(f'    <inductionLoop id="e1_{lane.getID()}" lane="{lane.getID()}" pos="{start:.2f}" period="60" file="NUL" friendlyPos="true"/>')
     DETECTORS_FILE.write_text("<additional>\n" + "\n".join(lines) + "\n</additional>\n", encoding="utf-8")

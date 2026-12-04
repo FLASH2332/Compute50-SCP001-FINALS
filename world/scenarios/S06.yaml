@@ -1,0 +1,6 @@
+# Two ambulances. `at` is seconds after the start.
+seed: 2
+profile: pm_peak
+events:
+  - {at: 120, type: ambulance, id: amb1, from: "1303068639#0", to: "150510724#0", priority: 1}
+  - {at: 130, type: ambulance, id: amb2, from: "239438610#8", to: "150510724#4", priority: 2}

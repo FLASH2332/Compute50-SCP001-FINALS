@@ -82,6 +82,8 @@ def sumo_args(profile, seed):
         "--begin", str(PROFILES[profile]),
         "--seed", str(seed),
         "--lateral-resolution", str(CONFIG["sublane_resolution_m"]),
+        # a closed road must not stop SUMO when a vehicle bound for it departs
+        "--ignore-route-errors",
         # all vehicle types exist from the first second, not only once demand uses them
         "--additional-files", f"{VTYPES_FILE},{DETECTORS_FILE}",
         # near-miss measures, read live over TraCI (no output file)

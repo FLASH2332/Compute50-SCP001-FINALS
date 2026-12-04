@@ -1,0 +1,5 @@
+# Detector dies. `at` is seconds after the start.
+seed: 2
+profile: am_peak
+events:
+  - {at: 120, type: sensor_fault, id: fault1, segment: "464465165#0", mode: drop}

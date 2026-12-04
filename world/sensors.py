@@ -46,11 +46,21 @@ class Sensors:
         net = sumolib.net.readNet(str(NET_FILE))
         self._free_speed = {e.getID(): e.getSpeed() for e in net.getEdges()}
         self.detected = list(self._detectors)
+        self._upstream = {s: self._chain(net, s) for s in self._detectors}
         self._dropped, self._frozen, self._noise, self._delay = set(), {}, {}, {}
         self._clear(0)
 
     def attach(self, world):
         world.on_step(self.on_step)
+
+    def _chain(self, net, segment):
+        """A segment and the detected pieces of road feeding straight into it."""
+        chain = [segment]
+        while True:
+            before = [e.getID() for e in net.getEdge(chain[-1]).getIncoming() if e.allows("passenger")]
+            if len(before) != 1 or before[0] not in self._detectors or before[0] in chain:
+                return chain
+            chain.append(before[0])
 
     # Fault switches
 
@@ -176,7 +186,7 @@ class Sensors:
                 phase=conn.trafficlight.getPhase(tls),
                 elapsed_s=conn.trafficlight.getSpentDuration(tls),
                 approach_queues={
-                    s: segments[s].queue_veh
+                    s: sum(segments[u].queue_veh or 0 for u in self._upstream[s])
                     for s in sorted(approaches)
                     if s in self._detectors and segments[s].queue_veh is not None
                 },

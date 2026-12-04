@@ -1,0 +1,5 @@
+# Crash at school-exit time. `at` is seconds after the start.
+seed: 2
+profile: school_exit
+events:
+  - {at: 120, type: crash, id: crash1, segment: "464465165#0", position: 0.7, lanes: 2}

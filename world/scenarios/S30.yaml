@@ -1,0 +1,5 @@
+# Demand surge. `at` is seconds after the start.
+seed: 2
+profile: am_peak
+events:
+  - {at: 60, type: surge, id: surge1, from: "1303068639#0", to: "150510724#0", count: 200, over_s: 600}

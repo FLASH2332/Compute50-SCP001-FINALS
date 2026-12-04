@@ -78,3 +78,18 @@ Conventions to agree at Task 0 (shapes in `world/messages.py`):
 - Signs: `sign_id` is a segment id, and a sign slows traffic only if its slots include `speed_kmh`.
 - Lane reversal is refused (not supported).
 - The executor does not enforce the Guard's safety rules.
+
+## Scenarios (A8)
+
+```python
+injector = Injector(world, sensors)            # world.injector
+injector.load("S02")                           # starts the world on that scenario
+injector.trigger({"type": "crash", "id": "c2", "segment": "150510724#4"})
+injector.trigger({"type": "clear", "target": "c2"})
+```
+
+Scenario files are in `world/scenarios/`. Event types: `crash`, `breakdown`, `road_works`, `waterlogging`, `rain`, `ambulance`, `surge`, `sensor_fault`, `clear`. A bad event raises `ValueError`.
+
+- `rain` is only recorded and announced (`on_event`). It changes no driving until A5.
+- Road works and waterlogging change the sim but publish no `context.restriction` until A5.
+- Not provided yet: S12 (camera, needs A4), S25 and S32.
