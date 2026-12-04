@@ -224,3 +224,8 @@ __marimo__/
 
 CLAUDE.md 
 CLAUDE.local.md
+# Person C
+data/trace.sqlite
+data/logs/
+ui/node_modules/
+ui/dist/

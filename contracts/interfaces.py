@@ -1,0 +1,23 @@
+"""Protocols the C modules code against; real and fake implementations plug in."""
+
+from typing import Any, Callable, Protocol
+
+from pydantic import BaseModel
+
+
+class Bus(Protocol):
+    def publish(self, msg: Any) -> bool: ...
+    def subscribe(self, pattern: str, handler: Callable, name: str) -> None: ...
+    def history(self, correlation_id: str) -> list: ...
+    def latest(self, type: str) -> Any | None: ...
+    async def drain(self) -> None: ...
+
+
+class LLMClient(Protocol):
+    async def structured(self, task: str, input: dict, schema: type[BaseModel], timeout_s: float) -> BaseModel:
+        """Raises coordinator.llm_client.LLMFailure."""
+        ...
+
+
+class PlaybookStore(Protocol):
+    def similar(self, incident: Any, k: int) -> list: ...

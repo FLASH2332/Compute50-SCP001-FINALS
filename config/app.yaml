@@ -1,0 +1,28 @@
+# Person C.
+api: {host: 127.0.0.1, port: 8000}
+paths: {log_dir: data/logs, trace_db: data/trace.sqlite, llm_cache: data/llm_cache, fixtures: fixtures}
+stale_after_sim_s: 15
+coordinator:
+  window_sim_s: 5
+  priority: [emergency, safety, incident, flow]
+  conservative_kinds: [VMS_TEMPLATE, SPEED_ADVISORY, SIGNAL_RETIME]   # base tier AUTO/AUTO_NOTIFY in the plan
+  max_options: 4
+  llm_trigger_min_factors: 2          # factors: >=2 open incidents, rain, active emergency, school window
+  school_windows: [[27000, 32400], [52200, 57600]]   # 07:30-09:00, 14:30-16:00 in sim seconds of day
+llm:
+  mode: off                           # off | cache | live (run.py --llm overrides)
+  deadline_s: 6                       # whole call incl. retries and fallbacks
+  attempt_timeout_s: 4
+  retries_per_model: 1
+  backoff_base_s: 0.25
+  backoff_max_s: 2
+  providers: []                       # ordered; entries skipped when their key env var is unset
+  # - {name: groq, kind: openai_compat, base_url: https://api.groq.com/openai/v1, model: <id>, api_key_env: GROQ_API_KEY}
+  # - {name: openrouter, kind: openai_compat, base_url: https://openrouter.ai/api/v1, model: <id>, api_key_env: OPENROUTER_API_KEY}
+  # - {name: anthropic, kind: anthropic, base_url: https://api.anthropic.com, model: <id>, api_key_env: ANTHROPIC_API_KEY}
+reports:
+  per_sender_per_min: 5
+  duplicate_window_sim_s: 600
+  salt_env: REPORT_SALT
+  landmarks: {}                       # name or local-language alias -> segment_id
+bot: {token_env: TELEGRAM_BOT_TOKEN, poll_s: 2}
