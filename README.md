@@ -133,3 +133,19 @@ Limits, measured with SUMO 1.29.0 on a 16-thread laptop:
   With the 8 s budget, only off-peak at 600 s finishes; the others return `timeout`.
 - Not carried into a copy: events still to come from a scenario script, including the rest of a demand surge.
 - `eval.result.detail` is an addition to the contract (agree at Task 0).
+
+## Outcomes and history (A10)
+
+```python
+outcomes = Outcomes(publish)          # world.outcomes
+outcomes.handle(message)              # pass road.state, safety.conflicts, exec.command, exec.result
+outcomes.expect(decision_id, result)  # the eval.result of the chosen option, if any
+```
+
+- One `outcome.measure` per `decision_id`, after 180 simulated seconds, comparing equal windows before and after on the roads the actions touch. A restored or reset simulation drops open measurements.
+- **`predicted` is not directly comparable with `before`/`after`:** it holds the look-ahead's whole-network figures over its horizon, while the measurement covers only the action's roads over 180 s. Do not show them as expected against measured until the team agrees one definition.
+- Segment data older than 15 s is ignored. A single late `road.state` is dropped; a reset or restore drops open measurements.
+- `confounded` is true if another decision was applied, reverted or expired inside either window. `window_s` and `confounded` are additions to the contract.
+- `data/profiles.csv.gz` (read with `data.history.load_profiles`) holds mean and standard deviation of speed per segment, hour and weekday, tagged SIM. Rebuild with `uv run python -m data.history`.
+- The demand has no weekday pattern, so all weekdays are equal. Only hours 8, 9, 11, 15 and 18 are simulated; the rest borrow a profile and are marked `assumed`. `samples` is 0 where no vehicle was seen (the mean is then the free speed), and the standard deviation is 0 with fewer than two samples, so guard any z-score.
+- It is a gzipped CSV, not the Parquet file the plan names.

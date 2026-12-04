@@ -124,6 +124,19 @@ class EvalResult(Envelope):
     detail: str = ""
 
 
+class OutcomeMeasure(Envelope):
+    """`window_s` and `confounded` are additions to the contract."""
+
+    type: Literal["outcome.measure"] = "outcome.measure"
+    decision_id: str
+    before: dict[str, float]
+    after: dict[str, float]
+    predicted: dict[str, float]  # empty when the decision was not evaluated
+    verdict: Literal["better", "same", "worse"]
+    window_s: float  # length of each of the two windows
+    confounded: bool  # something else changed inside the windows
+
+
 RestrictionKind = Literal["roadworks", "closure", "lane_closure", "waterlogging", "pothole", "event"]
 
 
