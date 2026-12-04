@@ -59,12 +59,45 @@ B's pipeline reads camera evidence only after its own detector has flagged the s
 - (c) both.
 B's code, so B should agree.
 
+**Decided (user, 2026-12-05): option (a).** A fresh camera crash report with confidence ≥ 0.8 counts as an abnormal sample and can start an incident (SUSPECTED); CONFIRMED still needs a second independent source type (loop, report). Tell B.
+
 ### 2.6 Demo video mode
 
 - In the console: pick a camera on the map (OSM or placed), pick a clip from the library, press play.
 - The clip's pre-computed model output drives it: if the model says crash, the system **creates a crash in the simulation on a segment that camera sees** (injector `trigger`), and publishes the camera's `obs.camera`. From there the normal pipeline runs: incident, proposals, plan, look-ahead, Guard, card.
 - No need for cohesive multi-camera video: one clip per camera, and the simulation follows the clip. Labelled on screen: "clip from <source>, not filmed at this camera".
 - New: `POST /api/video/play {camera_id, clip_id}`, a UI panel, and a hook into `LiveWorld.trigger`.
+
+### 2.7 What the simulated event copies from the clip (added 2026-12-05)
+
+The simulation does not reconstruct the video. A crash in SUMO is the injector stopping vehicles at a spot on a segment, across some lanes, until cleared (`world/injector.py`). From the clip's model output we carry over:
+- **Severity → lanes blocked**: crash confidence and the clip's stopped-vehicle count map to 1 lane (minor: confidence < 0.9 or ≤ 1 stopped vehicle) or 2 lanes (major); never more lanes than the segment has, at least one lane left open unless the clip is marked as a full block. Thresholds in config, marked assumed.
+- **Side of road → which direction**: the camera's viewing direction picks, among the segments it sees, the one whose travel direction faces the camera (the near carriageway); without a direction, the nearest segment. Position along the segment = the point nearest the camera.
+- **Breakdown vs crash**: one stopped vehicle and low crash confidence → `breakdown` (1 vehicle); otherwise `crash`.
+- Not copied: which vehicles collided, their types, turning movements, exact position, surrounding traffic (the simulation keeps its own seeded flow). The UI says "the simulation now has a crash on the road this camera watches", never "a reconstruction".
+
+## 2b. Live reality panel (TomTom, added 2026-12-05)
+
+- A console panel beside the map: **real speed (TomTom) vs simulated speed** on the 12 corridor roads A9 already polls, each value tagged REAL or SIM, "© TomTom" credit shown.
+- Built on A's `data/live.py`, which keeps readings in memory only: TomTom's terms (per A's notes) forbid caching or storing, so values go **straight to the browser** (an API route that polls on demand), **never onto the bus** (the bus is logged) and never to disk.
+- Polls at most every 15 min (A's quota: 600 requests/day). Needs `TOMTOM_API_KEY` and internet; offline it says "live data unavailable" (no fallback values). Not part of the offline demo.
+- Shows A's caveats: TomTom covers a longer road piece than our 100 m detectors; some sim roads use a 100 km/h import default; live values are "now", the sim is its profile's time of day.
+
+## 2c. Real Bengaluru data to make the simulation less assumed (added 2026-12-05)
+
+All of it is Person A's world inputs, so A owns or approves each. Ordered by value for the corridor.
+
+| Data | Source | Replaces | Status |
+|---|---|---|---|
+| **Signal timings** (cycle, green per phase, by time window) | OpenCity "Bengaluru City Traffic Signal Data" (BTP timing sheets; 2010–2018 snapshots, no offsets) | SUMO-generated 90 s cycles | Dataset page found; bot check blocked reading its file list. Check whether our 7 junctions are covered; copy numbers by hand, no PDF parser. Silk Board now runs adaptive signals (BATCS), so sheets are a historical baseline; a 2024–25 news figure gives a 285 s cycle at Silk Board at 9:30 am. |
+| **Vehicle mix** | UVH-26 class counts (≈1.8 M boxes from 2,800 Bengaluru CCTV cameras, 14 classes) | Assumed 45/15/30/4/6 % mix | Compute class shares from the released annotations; real and Bengaluru-wide (not Silk Board-specific). |
+| **Traffic volumes** | Silk Board peak ≈ 17,800 vehicles/hour (news, method unstated); Hebbal–Silk Board tunnel DPR and other OpenCity consultant reports (cordon and intersection classified counts); CMP 2020, CTTP | Generated trip rates | Find any count near our junctions, then tune demand with SUMO `routeSampler`; until then say "not calibrated" and show the TomTom panel as the reality check. |
+| **Bus routes and stops** | BMTC stops on OpenCity (KML, ~9,600 stops); community BMTC GTFS (Vonter/bmtc-gtfs, quality uneven) | No buses on fixed routes | Add bus routes through the corridor and stops (buses dwell). |
+| **Crash history / black spots** | BTP data on OpenCity: station-wise crashes 2024, crash records 2007–2024; BTP black-spot lists (500 m stretches) | Invented `data/blackspots.csv` (SYNTHETIC) | Map police stations / black-spot stretches onto our segments; exact FIR locations are not public. |
+| **Weather history** | Open-Meteo archive API (free, no key, CC BY 4.0, hourly back to 1940, ~10 km) | Scenario-file weather | A5 already accepts cached Open-Meteo history; fetch once for Silk Board's coordinates, store the file, credit Open-Meteo. |
+| **Schools, hospitals** | OpenStreetMap (already used) | — | Real already; school *hours* are assumed (07:30–09:00, 14:30–16:00). |
+| **Rush hours / weekday pattern** | Police note Tuesday/Wednesday heaviest; TomTom panel live | Profiles at hours 8, 9, 11, 15, 18 only, no weekday pattern | Low priority; keep "assumed" labels. |
+| **Metro construction, road works** | News / BBMP notices | Scenario events | Add as `road_works` restrictions where known. |
 
 ## 3. Step 2: full-system benchmark runner
 
@@ -91,9 +124,11 @@ B's code, so B should agree.
 
 - Ollama (OpenAI-compatible) entry in `config/app.yaml`; candidates Qwen3 8B, one other 8–9B, one 3B; JSON-schema output, temperature 0, fixed seed; benchmark-only deadline raised.
 - Measure: S23-style combined cases, rules-only vs each model; report parsing accuracy on a labelled set including injection attempts.
-- Needs the laptop's GPU/RAM to pick sizes.
+- Target machine (user, 2026-12-05): **8 GB VRAM, 16 GB RAM**, but runs may happen on machines with other specs. So: 8B models at 4-bit (fit 8 GB VRAM), 3B as the low-end option; every result records model, quantisation, GPU/CPU and VRAM so numbers from different machines are never mixed in one table.
 
-## 7. Why real loop data can't drive the live system
+## 7. Why recorded loop data can't drive the live system
+
+Note: our own benchmark **is** closed-loop. SUMO simulates the traffic after our actions take effect; that is how the with/without comparison works, and how signal-control research (RESCO, LibSignal, LLMLight) evaluates. What can't be closed-loop is *recorded* data:
 
 - **It can't react.** Our system changes signals and diverts traffic; recorded loop data (PeMS, METR-LA) would show the same speeds whatever we did, so with/without comparisons and outcome checks become meaningless.
 - **Different roads.** Public loop sets are Los Angeles and Bay Area freeways; their sensors don't map onto Silk Board's segments. No public Bengaluru loop data exists that we found.
