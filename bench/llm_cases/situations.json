@@ -1,0 +1,13 @@
+{
+  "note": "Recorded situations = fixtures replayed through the real Coordinator. `preferred` is the option the recorded decision.choice picked (B's evaluator on the rules plan); the harness re-checks it against the fixture.",
+  "provenance": "SIM",
+  "situations": [
+    {"scenario": "S02", "fixture": "fixtures/S02.jsonl", "preferred": "full"},
+    {"scenario": "S05", "fixture": "fixtures/S05.jsonl", "preferred": "full"},
+    {"scenario": "S07", "fixture": "fixtures/S07.jsonl", "preferred": "alt_route"},
+    {"scenario": "S14", "fixture": "fixtures/S14.jsonl", "preferred": "full"},
+    {"scenario": "S17", "fixture": "fixtures/S17.jsonl", "preferred": "full"},
+    {"scenario": "S19", "fixture": "fixtures/S19.jsonl", "preferred": "full"},
+    {"scenario": "S23", "fixture": "fixtures/S23.jsonl", "preferred": "full"}
+  ]
+}
