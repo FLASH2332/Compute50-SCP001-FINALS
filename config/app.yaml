@@ -24,5 +24,8 @@ reports:
   per_sender_per_min: 5
   duplicate_window_sim_s: 600
   salt_env: REPORT_SALT
-  landmarks: {}                       # name or local-language alias -> segment_id
+  landmarks:                          # name or local-language alias -> segment_id
+    "silk board": "1411121774#3"
+    "सिल्क बोर्ड": "1411121774#3"
+    "madiwala": "239438610#8"
 bot: {token_env: TELEGRAM_BOT_TOKEN, poll_s: 2}
