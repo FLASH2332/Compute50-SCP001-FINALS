@@ -1,0 +1,5 @@
+# Ambulance, corridor card ignored. `at` is seconds after the start.
+seed: 2
+profile: pm_peak
+events:
+  - {at: 120, type: ambulance, id: amb1, from: "1303068639#0", to: "150510724#0", priority: 1}

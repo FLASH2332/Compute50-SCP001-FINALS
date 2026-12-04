@@ -1,0 +1,6 @@
+# Road works on a narrow road, then a crash. `at` is seconds after the start.
+seed: 2
+profile: am_peak
+events:
+  - {at: 60, type: road_works, id: works1, segment: "1159872650#10", lanes: 1}
+  - {at: 120, type: crash, id: crash1, segment: "464465165#0", position: 0.7, lanes: 2}

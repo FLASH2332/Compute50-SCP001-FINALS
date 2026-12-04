@@ -1,0 +1,7 @@
+# Crash, rain, ambulance and school exit. `at` is seconds after the start.
+seed: 2
+profile: school_exit
+events:
+  - {at: 60, type: crash, id: crash1, segment: "464465165#0", position: 0.7, lanes: 2}
+  - {at: 90, type: rain, rain_mm_h: 25}
+  - {at: 120, type: ambulance, id: amb1, from: "1303068639#0", to: "150510724#0", priority: 1}
