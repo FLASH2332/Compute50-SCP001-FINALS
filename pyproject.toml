@@ -1,0 +1,20 @@
+[project]
+name = "compute50-traffic"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "eclipse-sumo>=1.20",
+    "libsumo>=1.20",
+    "pydantic>=2",
+    "pyyaml>=6.0.4",
+    "sumolib>=1.20",
+    "traci>=1.20",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

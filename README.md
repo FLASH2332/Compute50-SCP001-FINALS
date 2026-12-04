@@ -1,1 +1,34 @@
 # Compute50-SCP001-FINALS
+
+## Setup
+
+Install [uv](https://docs.astral.sh/uv/), then from the repo root:
+
+```powershell
+uv sync
+```
+
+This installs Python 3.11 and SUMO (from PyPI, `eclipse-sumo`) into `.venv`. No separate SUMO installer or `SUMO_HOME` variable is needed.
+
+```powershell
+uv run pytest tests/a
+```
+
+```powershell
+uv run sumo-gui
+```
+
+Add packages with `uv add <name>` (`uv add --dev <name>` for tools) and commit `pyproject.toml` and `uv.lock` together.
+
+In Python, `import sumo` and use `sumo.SUMO_HOME` for SUMO's tools, for example `tools/osmWebWizard.py`.
+
+## Save and load state (needed for look-ahead, A7)
+
+Measured with SUMO 1.29.0 on a 3x3 test grid:
+
+- Loading into a **new SUMO process** (`--load-state`) with `--save-state.rng --save-state.precision=8` on both runs matched the live run: signals, and vehicle positions within 0.01 m. Use `STATE_ARGS` from `world/sumo_env.py`.
+- Without those two options, 10 of 19 vehicles differed.
+- `traci.simulation.loadState` inside the **same** process did not match the live run.
+- Replaying from the same seed matched.
+
+Not yet checked: SSM data after a load.
