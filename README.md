@@ -185,3 +185,23 @@ result = await sandbox.try_actions([action])     # status ok / blocked / not_ava
 - It cannot publish a command. The evaluator still publishes `eval.result`, with a `plan_id` starting `whatif-`; consumers should ignore those.
 - Live evaluations come first: the sandbox plays one copy at a time and restarts it if a live request interrupts.
 - "Send as proposal" and the panel are C's.
+
+## Live traffic (A9)
+
+`data/live.py` reads TomTom Flow Segment Data for 12 corridor segments and puts it beside the simulation.
+
+1. Create a TomTom developer account and API key yourself.
+2. Put `TOMTOM_API_KEY=your-key` in `.env` (git-ignored).
+3. Run `uv run python -m data.live`, or add `--compare am_peak` for sim values beside the live ones.
+
+From code: `LiveTraffic(publish, read_key(), load_network_info()).poll()` returns a status and readings tagged `REAL`; `compare(readings, sim_road_states('am_peak'), net)` pairs them with the average of a sim run.
+
+Limits:
+- **Live only.** TomTom's terms forbid caching or storing results, so there is no cache, fallback or offline mode. Readings are never written to disk or put on the bus; only `system.health` is published. This replaces the plan's cached travel times and its `test_api_failure_serves_cache`.
+- **Not calibrated.** Demand is not tuned from live data, and there is no GEH fit, which needs vehicle counts.
+- TomTom answers for the road nearest to a segment's midpoint. Near flyovers or two-way roads that may be another level or direction; this is not checked.
+- Live values are for now; a sim run is for its own profile's time of day.
+- The sim value is the vehicle-weighted mean speed over a run, because a single `road.state` mostly shows the signal phase. It covers only the last 100 m before a junction, while TomTom covers a longer road piece, so expect the sim to read more congested.
+- Some sim roads allow 100 km/h (a map-import default) where TomTom reports about 20-31 km/h as free flow. This inflates the sim index and is not corrected.
+- 15 minutes between polls and 600 requests a day (`config/world.yaml`), counted per process.
+- Credit TomTom wherever the values are shown.

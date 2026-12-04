@@ -98,6 +98,29 @@ hotspots:
 whatif:
   timeout_s: 30
 
+# Live traffic (data/live.py), TomTom Flow Segment Data. One request per segment per poll.
+# 600 a day stays inside the free 20,000 a month.
+live_data:
+  zoom: 15
+  timeout_s: 5
+  min_interval_s: 900
+  daily_request_limit: 600
+  sim_seconds: 600           # the sim side of a comparison is averaged over this run,
+  sim_warmup_s: 120          # leaving out the first part while the network fills
+  segments:
+    - "464465165#0"      # Hosur Road
+    - "172853382#3"      # Hosur Road
+    - "464465162#1"      # Outer Ring Road
+    - "92196679#0"       # Madiwala Sarjapura Road
+    - "239438610#8"      # Madiwala Sarjapura Road
+    - "24231604#2"       # Sarjapura Road
+    - "150510724#4"      # Sarjapura Road
+    - "1411121774#3"     # Sarjapura Road
+    - "631197944#4"      # Sarjapura Road
+    - "457214835#9"      # Sarjapura Road
+    - "133763768#5"      # Mahayogi Vemana Road
+    - "111814614#5"      # Mahayogi Vemana Road
+
 # Rain effects are demo assumptions, applied as multipliers to each driver.
 weather:
   publish_every_s: 60
