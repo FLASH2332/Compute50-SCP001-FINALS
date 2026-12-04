@@ -207,8 +207,14 @@ class System:
 
     live = bus = _timeouts = None
 
-    async def start(self, args, cfg, factories=None, evaluator=None):
-        """`evaluator` replaces the real look-ahead (B's Evaluator interface), for tests."""
+    async def start(self, args, cfg, factories=None, evaluator=None, clock=None, paced=True, world_factory=None):
+        """`evaluator` replaces the real look-ahead (B's Evaluator interface), for tests.
+
+        For the headless benchmark (bench/run_system.py): `clock` replaces wall time for approval
+        deadlines (the benchmark passes simulated time), `paced=False` runs the world flat out, and
+        `world_factory(publish, **LiveWorld arguments)` builds the world (default `LiveWorld`).
+        """
+        clock = clock or time.time
         factories = factories or console_run.default_factories()
         mode = cfg["llm"]["mode"] = args.llm or llm_mode(cfg)
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
@@ -222,7 +228,7 @@ class System:
         self.trace.attach(self.bus)
         self.playbook = Playbook(cfg["paths"]["playbook_db"])
         self.playbook.attach(self.bus)
-        self.desk = ApprovalDesk(self.bus)
+        self.desk = ApprovalDesk(self.bus, clock=clock)
         self.desk.attach()
         llm = factories["LLMClient"](cfg, mode)
         self.coordinator = factories["Coordinator"](self.bus, cfg, llm)
@@ -232,15 +238,15 @@ class System:
         self.explainer = factories["Explainer"](llm)
 
         translator = Translator(raw_net_info())
-        self.live = LiveWorld(self.bus.publish, scenario=args.scenario, seed=args.seed, speed=args.speed,
-                              twin=not args.no_twin)
+        self.live = (world_factory or LiveWorld)(self.bus.publish, scenario=args.scenario, seed=args.seed,
+                                                 speed=args.speed, paced=paced, twin=not args.no_twin)
         net = load_person_a_net_info(NET_FILE)
         evaluator = evaluator or PersonAEvaluatorAdapter(LookAhead(self.live, translator))
         pipeline = DecisionPipeline.for_silk_board(evaluator, net_info=net)
         if RECORDING.exists():
             for _, _, note in pipeline.train_forecaster(RECORDING, net).values():
                 log.info("forecaster: %s", note)
-        self.bridge = BrainBridge(self.bus, pipeline, translator, on_decision=self.live.expect)
+        self.bridge = BrainBridge(self.bus, pipeline, translator, clock=clock, on_decision=self.live.expect)
         self.bridge.attach()
         self.bus.subscribe("exec.command", self.live.deliver, "executor")
         self.bus.subscribe("obs.advisory", lambda m: self.live.deliver(messages.advisory_to_world(m)), "context")
