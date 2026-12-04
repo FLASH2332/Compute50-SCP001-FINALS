@@ -237,5 +237,8 @@ Every decision taken in chat about C's slice, newest last. Add a line here whene
 | 2026-12-04 | C10 shows similar past episodes but does not yet turn them into `origin="playbook"` plan options; the "Promote?" button stays disabled until B11 exists. | Smaller option named in spec §10.1. |
 | 2026-12-04 | C11 demo reset clears trace, approval cards, live state and coordinator counters, so repeated runs give the same ids (also fixes the trace pile-up). Screen recording is manual (Win+Alt+R or OBS), documented in `docs/demo/script.md`. | Spec §10.2. |
 | 2026-12-04 | New config keys `paths.playbook_db` and `demo.steps` (the 5-minute storyboard) were added up front so the two parallel agents never edit the same file. | Same split rule as before. |
+| 2026-12-04 | Learning and Demo are tabs in the bottom panel (not header buttons), and similar past incidents appear under the decision card. | Least layout risk; wired at merge. |
+| 2026-12-04 | Replaying a recorded log skips the plans and parsed reports that C's live agents publish again, so a log replay does not show two plans. | Found at merge; `run.regenerated`. |
+| 2026-12-04 | Added the missing `policy.proposal` topic (B → C) to `contracts/topics.py`. | Team plan topic table; needed by the Learning tab. |
 
 Open items still to decide or fix are tracked in `tasks/todo.md` (outside the repo) and in Q1/Q7 above: the duplicate `obs.advisory` shape with A, the trace database piling up across runs, the LLM provider list, and the contract additions to agree with A and B.
