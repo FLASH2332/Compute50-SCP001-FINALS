@@ -37,6 +37,7 @@ TOPICS: dict[str, Topic] = {
     "exec.command": Topic(("guard",)),
     "exec.result": Topic(A),
     "outcome.measure": Topic(A),
+    "policy.proposal": Topic(("brains.*",)),
     "system.mode": Topic(("api",)),
     "system.health": Topic(("*",), "state"),
 }
