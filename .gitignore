@@ -231,3 +231,4 @@ ui/node_modules/
 ui/dist/
 
 .claude/worktrees/
+data/trace.sqlite-*
