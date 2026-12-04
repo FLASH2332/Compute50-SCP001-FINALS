@@ -69,13 +69,19 @@ def test_build_is_deterministic():
 def test_s02_has_full_chain():
     msgs = load(FIX / "S02.jsonl")
     types = [m.type for m in msgs]
-    expected = ["road.state", "event.incident", "intervention.proposal", "intervention.plan", "eval.result",
+    expected = ["road.state", "event.incident", "intervention.proposal", "eval.result",
                 "decision.choice", "decision.guarded", "exec.command", "exec.result", "outcome.measure"]
     assert [types.index(t) for t in expected] == sorted(types.index(t) for t in expected)
     assert types.count("event.incident") == 2 and types.count("intervention.proposal") == 3
     assert {m.correlation_id for m in msgs if m.type != "road.state"} == {"inc-S02-1"}
     assert [m.ts_sim for m in msgs] == sorted(m.ts_sim for m in msgs)
     assert all(m.ts_wall == 1764835200 + m.ts_sim for m in msgs)
+
+
+def test_no_fixture_contains_a_plan():
+    # The real Coordinator publishes intervention.plan during replay (tests/c/test_fixture_plans.py).
+    for path in FIX.glob("S*.jsonl"):
+        assert all(m.type != "intervention.plan" for m in load(path)), path.name
 
 
 def test_s15_guarded_blocked():

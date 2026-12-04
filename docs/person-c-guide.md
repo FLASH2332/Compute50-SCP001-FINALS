@@ -172,6 +172,15 @@ Two ways out:
 
 Once B's real chooser and Guard are connected, they read the coordinator's plan directly and the fixtures no longer matter for this.
 
+**What "fake" means here.** The fixtures are a recording of what A's and B's agents *would* say (incident, proposals, evaluation, choice, Guard verdict, commands, outcome), so C can run and be tested before their code is connected. Only `road.state` comes from A's real SUMO recording. A recording cannot react, which is why it pointed at its own hand-written plan. The other option considered was a small reacting fake chooser and Guard that answers whatever plan is published (B's `FakeGuard` in the team plan); not chosen for now.
+
+**Decision (2026-12-04): change the fixtures (option 1).** Done:
+- `fixtures/build.py` no longer writes `intervention.plan`. The fake `eval.result`, `decision.choice` and `decision.guarded` use the coordinator's ids: `plan-inc-<S>-1-1` with options `-full`, `-conservative`, `-alt_route` (S07), `-llm1` (S23, from the cached LLM reply). A sensor tick after the 5 s window makes the coordinator publish before the evaluations arrive.
+- `tests/c/test_fixture_plans.py` replays every fixture through the real coordinator and fails if a fake decision refers to an option the coordinator did not produce. If the coordinator's merge or the S23 LLM cache changes, rebuild with `uv run python fixtures/build.py` and this test says whether the fixtures still line up.
+- UI mock mode has no coordinator, so `build.py` also saves the coordinator's real plans to `fixtures/mock/coordinator_plans.jsonl`; mock mode inserts each one after its incident's proposals.
+- Checked live: S02 gives one plan, both options evaluated and scored, the coordinator's `-full` option chosen and on the approval card. S23 mock shows "Full response" (rules, 0.72, chosen) next to "Divert and slow" (LLM, 0.69).
+- Known side effect: `data/trace.sqlite` survives restarts and replays reuse the same incident ids, so repeated runs pile up in one trace. Delete `data/trace.sqlite*` between demo runs (or give fake runs a fresh database; logged in `tasks/todo.md`).
+
 ### Q8. How do the models actually influence decisions?
 Models (ML and the LLM) change **what is known, what is proposed, and how options rank**. They never decide what is allowed and never execute anything; that is the Guard (plain code, no ML) and the operator.
 

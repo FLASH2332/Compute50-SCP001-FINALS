@@ -72,28 +72,30 @@ class Fx:
                   actions=actions, reason_codes=list(codes), urgency=urgency,
                   safe_subset=[a["action_id"] for a in actions if a["action_id"] in safe])
 
-    def option(self, key, label, actions, props, safe, origin="rules"):
-        return {"option_id": f"opt-{self.scn}-{key}", "label": label, "actions": actions, "origin": origin,
-                "source_proposals": [f"prop-{self.scn}-{p}" for p in props],
-                "safe_subset": [a["action_id"] for a in actions if a["action_id"] in safe]}
+    @property
+    def plan_id(self):
+        # The real Coordinator publishes the plan; these are the ids it produces (tests/c/test_fixture_plans.py).
+        return f"plan-inc-{self.scn}-1-1"
 
-    def plan(self, options, conflicts=(), dt=5.0):
-        self.emit("intervention.plan", "coordinator", dt, plan_id=f"plan-{self.scn}-1",
-                  incident_id=f"inc-{self.scn}-1", area="corridor", options=options,
-                  conflicts_resolved=list(conflicts), supersedes=None)
+    def option(self, name, actions):
+        """An option of the Coordinator's plan: name is full, conservative, alt_route or llm1."""
+        return {"option_id": f"{self.plan_id}-{name}", "actions": actions}
+
+    def plan_window(self, dt=5.0):
+        self.road(dt=dt)  # a sensor tick after the 5 s window makes the Coordinator publish its plan
 
     def eval(self, option, delay_s, queue_veh, ev_eta_s=None, disruption=0.2, equity=0.8, dt=1.0):
-        self.emit("eval.result", "brains.evaluator", dt, plan_id=f"plan-{self.scn}-1", option_id=option["option_id"],
+        self.emit("eval.result", "brains.evaluator", dt, plan_id=self.plan_id, option_id=option["option_id"],
                   status="ok", horizon_s=600.0, delay_s=delay_s, queue_veh=queue_veh, conflicts=0,
                   ev_eta_s=ev_eta_s, disruption=disruption, equity=equity)
 
     def choice(self, chosen, scores, dt=1.0):
-        self.emit("decision.choice", "brains.evaluator", dt, plan_id=f"plan-{self.scn}-1",
+        self.emit("decision.choice", "brains.evaluator", dt, plan_id=self.plan_id,
                   chosen_option_id=chosen["option_id"], scores=scores,
                   weights={"safety": 0.4, "delay": 0.25, "emergency": 0.15, "disruption": 0.1, "equity": 0.1})
 
     def guarded(self, option, items, confidence, timeout_s, fallback, urgency, dt=1.0):
-        self.emit("decision.guarded", "guard", dt, decision_id=f"dec-{self.scn}-1", plan_id=f"plan-{self.scn}-1",
+        self.emit("decision.guarded", "guard", dt, decision_id=f"dec-{self.scn}-1", plan_id=self.plan_id,
                   option_id=option["option_id"], incident_id=f"inc-{self.scn}-1",
                   actions=[{"action": a, "tier": t, "checks": c} for a, t, c in items],
                   confidence=confidence, timeout_s=timeout_s, fallback_action_ids=[a["action_id"] for a in fallback],
@@ -140,11 +142,9 @@ def s02(scn="S02", llm_down=False):
     f.proposal("signal", "signal", "incident", [retime], {retime["action_id"]}, 0.6)
     f.proposal("routing", "routing", "incident", [divert], set(), 0.7)
     f.proposal("info", "info", "flow", [vms], {vms["action_id"]}, 0.3)
-    full = f.option("full", "Retime, divert and warn", [vms, retime, divert], ["signal", "routing", "info"],
-                    {vms["action_id"], retime["action_id"]})
-    cons = f.option("cons", "Retime and warn only", [vms, retime], ["signal", "info"],
-                    {vms["action_id"], retime["action_id"]})
-    f.plan([full, cons])
+    full = f.option("full", [vms, retime, divert])
+    cons = f.option("conservative", [vms, retime])
+    f.plan_window()
     f.eval(full, 95.0, 6, disruption=0.4)
     f.eval(cons, 140.0, 9, disruption=0.1)
     bd = lambda s, d, e, di, eq: {"safety": s, "delay": d, "emergency": e, "disruption": di, "equity": eq}
@@ -185,9 +185,8 @@ def s05():
     retime = f.act("retime", "SIGNAL_RETIME", {"junction_id": J3, "green_deltas": {"0": 5}, "duration_s": 120})
     f.proposal("corridor", "emergency", "emergency", [corr], {corr["action_id"]}, 0.95, codes=("EV_ETA",))
     f.proposal("flow", "signal", "flow", [retime], set(), 0.4, codes=("FLOW",))
-    opt = f.option("corridor", "Green corridor for ambulance", [corr], ["corridor"], {corr["action_id"]})
-    f.plan([opt], [{"target": f"junction:{J3}", "winner": "prop-S05-corridor", "losers": ["prop-S05-flow"],
-                    "reason": "emergency outranks flow"}])
+    opt = f.option("full", [corr])
+    f.plan_window()
     f.eval(opt, 20.0, 3, ev_eta_s=95.0, disruption=0.3)
     f.choice(opt, {opt["option_id"]: {"total": 0.9, "blocked_by": [],
                                       "breakdown": {"safety": 0.9, "delay": 0.7, "emergency": 1.0,
@@ -207,10 +206,9 @@ def s07():
                                          "classes": ["car"], "until": f.t + 900})
     f.proposal("routing", "routing", "incident", [school], set(), 0.8)
     f.proposal("routing-alt", "routing", "incident", [alt], set(), 0.6)
-    o1 = f.option("school", "Divert via school street", [school], ["routing"], set())
-    o2 = f.option("alt", "Divert via Madiwala Sarjapura Road", [alt], ["routing-alt"], set(), origin="rules")
-    f.plan([o1, o2], [{"target": f"segment:{SEG_A}", "winner": "prop-S07-routing", "losers": ["prop-S07-routing-alt"],
-                       "reason": "higher urgency; runner-up kept as alt_route"}])
+    o1 = f.option("full", [school])
+    o2 = f.option("alt_route", [alt])
+    f.plan_window()
     f.eval(o1, 80.0, 5, disruption=0.5)
     f.eval(o2, 105.0, 7, disruption=0.3)
     bd = {"safety": 0.0, "delay": 0.8, "emergency": 0.7, "disruption": 0.5, "equity": 0.8}
@@ -231,8 +229,8 @@ def s15():
                                                "classes": ["car"], "until": f.t + 600})
     f.proposal("adversarial", "adversarial", "safety", [short, closed], set(), 1.0,
                source="coordinator.adversarial", codes=("ADVERSARIAL_TEST", "GREEN_5S", "CLOSED_ROAD"))
-    opt = f.option("adv", "Illegal demo plan", [short, closed], ["adversarial"], set())
-    f.plan([opt])
+    opt = f.option("full", [short, closed])
+    f.plan_window()
     f.guarded(opt, [
         (short, "BLOCKED", [chk("R01", False, -5.0, "green would be 5 s, below the 10 s minimum")]),
         (closed, "BLOCKED", [chk("R09", False, -1.0, f"via segment {SEG_B} is closed")])],
@@ -250,8 +248,8 @@ def s17():
     vms = f.act("vms", "VMS_TEMPLATE", {"sign_id": SEG_B, "template_id": "AMBULANCE_AHEAD", "slots": {}})
     f.proposal("corridor", "emergency", "emergency", [corr], set(), 0.95, codes=("EV_ETA",))
     f.proposal("info", "info", "flow", [vms], {vms["action_id"]}, 0.3, codes=("INFO",))
-    opt = f.option("corridor", "Green corridor and sign", [corr, vms], ["corridor", "info"], {vms["action_id"]})
-    f.plan([opt])
+    opt = f.option("full", [corr, vms])
+    f.plan_window()
     f.eval(opt, 20.0, 3, ev_eta_s=95.0)
     f.choice(opt, {opt["option_id"]: {"total": 0.88, "blocked_by": [],
                                       "breakdown": {"safety": 0.9, "delay": 0.7, "emergency": 1.0,
@@ -270,8 +268,8 @@ def s19():
     divert = f.act("divert", "DIVERSION", {"from_segment": SEG_A, "via": [SEG_B], "share": 0.3,
                                            "classes": ["car", "two_wheeler"], "until": f.t + 900})
     f.proposal("routing", "routing", "incident", [divert], set(), 0.7)
-    opt = f.option("divert", "Divert via Madiwala Sarjapura Road", [divert], ["routing"], set())
-    f.plan([opt])
+    opt = f.option("full", [divert])
+    f.plan_window()
     f.eval(opt, 95.0, 6, disruption=0.4)
     f.choice(opt, {opt["option_id"]: {"total": 0.75, "blocked_by": [],
                                       "breakdown": {"safety": 0.8, "delay": 0.8, "emergency": 0.7,
@@ -297,13 +295,17 @@ def s23():
     f.proposal("corridor", "emergency", "emergency", [corr], {corr["action_id"]}, 0.95, codes=("EV_ETA",))
     f.proposal("signal", "signal", "incident", [retime], {retime["action_id"]}, 0.6)
     f.proposal("routing", "routing", "incident", [divert], set(), 0.7)
-    full = f.option("full", "Green corridor and divert", [corr, divert], ["corridor", "routing"], {corr["action_id"]})
-    f.plan([full], [{"target": f"junction:{J3}", "winner": "prop-S23-corridor", "losers": ["prop-S23-signal"],
-                     "reason": "emergency outranks incident"}])
+    full = f.option("full", [corr, divert])
+    llm = f.option("llm1", [])  # added by the LLM layer from the cached reply in data/llm_cache/plan/
+    f.plan_window()
     f.eval(full, 110.0, 8, ev_eta_s=100.0, disruption=0.5)
+    f.eval(llm, 125.0, 9, ev_eta_s=104.0, disruption=0.3)
     f.choice(full, {full["option_id"]: {"total": 0.72, "blocked_by": [],
                                         "breakdown": {"safety": 0.8, "delay": 0.6, "emergency": 1.0,
-                                                      "disruption": 0.5, "equity": 0.7}}})
+                                                      "disruption": 0.5, "equity": 0.7}},
+                    llm["option_id"]: {"total": 0.69, "blocked_by": [],
+                                       "breakdown": {"safety": 0.8, "delay": 0.5, "emergency": 0.95,
+                                                     "disruption": 0.7, "equity": 0.7}}})
     f.guarded(full, [(corr, "APPROVE", OK), (divert, "APPROVE", OK + [chk("R08", True, 120.0, "school zone clear")])],
               0.7, 60.0, [corr], 0.9)
     return f.text()
@@ -326,6 +328,34 @@ def build():
     for name, text in files.items():
         (OUT / f"{name}.jsonl").write_bytes(text.encode("utf-8"))
     (OUT / "net_small.json").write_bytes(json.dumps(net_small(), separators=(",", ":")).encode("utf-8"))
+    (OUT / "mock").mkdir(exist_ok=True)
+    (OUT / "mock" / "coordinator_plans.jsonl").write_bytes(coordinator_plans(files).encode("utf-8"))
+
+
+def coordinator_plans(files):
+    """Plans the real Coordinator publishes for each fixture (LLM from cache), for the UI's mock mode."""
+    import asyncio
+    import sys
+    sys.path.insert(0, str(ROOT))
+    from bus.bus import Bus
+    from bus.replay import replay
+    from contracts.config import load_app_config
+    from coordinator.agent import Coordinator
+    from coordinator.llm_client import LLMClient
+
+    async def one(name):
+        bus, cfg, plans = Bus(), load_app_config(), []
+        bus.subscribe("intervention.plan", plans.append, "build")
+        coordinator = Coordinator(bus, cfg, LLMClient(cfg, "cache"))
+        coordinator.start()
+        await replay(bus, OUT / f"{name}.jsonl", speed=0)
+        await bus.drain()
+        await coordinator.flush_all()
+        await bus.drain()
+        return [p.model_copy(update={"msg_id": f"{p.plan_id}-msg", "ts_wall": WALL0 + p.ts_sim}) for p in plans]
+
+    plans = [p for name in files for p in asyncio.run(one(name))]
+    return "".join(p.model_dump_json() + "\n" for p in plans)
 
 
 if __name__ == "__main__":

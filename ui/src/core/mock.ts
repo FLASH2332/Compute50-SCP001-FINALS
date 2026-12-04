@@ -9,10 +9,23 @@ const fixtures = import.meta.glob('../../../fixtures/*.jsonl', { query: '?raw', 
 
 export const parseJsonl = (text: string): Msg[] => text.split('\n').filter(l => l.trim()).map(l => JSON.parse(l))
 
+const plansFile = import.meta.glob('../../../fixtures/mock/coordinator_plans.jsonl', { query: '?raw', import: 'default' }) as Record<string, () => Promise<string>>
+
+/** Puts each Coordinator plan right after the last proposal of its incident (fixtures hold no plans). */
+export function withPlans(msgs: Msg[], plans: Msg[]): Msg[] {
+  const out = [...msgs]
+  for (const p of plans) {
+    const last = out.map(m => m.type === 'intervention.proposal' && m.correlation_id === p.correlation_id).lastIndexOf(true)
+    if (last >= 0) out.splice(last + 1, 0, p)
+  }
+  return out
+}
+
 export async function loadFixture(name: string): Promise<Msg[]> {
   const key = Object.keys(fixtures).find(k => k.endsWith(`/${name}.jsonl`))
   if (!key) throw new Error(`no fixture ${name}`)
-  return parseJsonl(await fixtures[key]())
+  const plans = await Promise.all(Object.values(plansFile).map(f => f())).then(t => t.flatMap(parseJsonl))
+  return withPlans(parseJsonl(await fixtures[key]()), plans)
 }
 export const loadMockNet = async (): Promise<Net> => (await import('../../../fixtures/net_small.json')).default as unknown as Net
 
