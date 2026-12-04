@@ -229,3 +229,5 @@ data/trace.sqlite
 data/logs/
 ui/node_modules/
 ui/dist/
+
+.claude/worktrees/
