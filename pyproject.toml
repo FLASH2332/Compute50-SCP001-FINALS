@@ -6,6 +6,7 @@ dependencies = [
     "eclipse-sumo>=1.20",
     "libsumo>=1.20",
     "pydantic>=2",
+    "pyproj>=3.7.2",
     "pyyaml>=6.0.4",
     "sumolib>=1.20",
     "traci>=1.20",
