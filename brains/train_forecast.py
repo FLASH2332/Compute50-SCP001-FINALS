@@ -194,7 +194,7 @@ def fit_forecaster_from_recording(
     import json
 
     from brains.person_a_adapter import adapt_person_a_message
-    from contracts.messages import RoadState
+    from decision_contracts.messages import RoadState
 
     road_states = []
     with gzip.open(recording_path, "rt", encoding="utf-8") as f:

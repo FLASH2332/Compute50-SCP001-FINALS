@@ -6,8 +6,8 @@ import time
 from dataclasses import dataclass
 from uuid import uuid4
 
-from contracts.interfaces import Snapshot
-from contracts.messages import (
+from decision_contracts.interfaces import Snapshot
+from decision_contracts.messages import (
     Action,
     ActionKind,
     PolicyProposal,

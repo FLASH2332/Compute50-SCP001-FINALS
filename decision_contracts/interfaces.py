@@ -6,7 +6,7 @@ from typing import Any, Awaitable, Callable, Protocol
 
 from pydantic import Field
 
-from contracts.messages import (
+from decision_contracts.messages import (
     Action,
     ActionVerdict,
     ContextRestriction,

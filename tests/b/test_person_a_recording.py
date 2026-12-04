@@ -6,8 +6,8 @@ import gzip
 import json
 from pathlib import Path
 
-from contracts.interfaces import Snapshot
-from contracts.messages import Action, ActionKind, ProposalOption, RoadState, Tier
+from decision_contracts.interfaces import Snapshot
+from decision_contracts.messages import Action, ActionKind, ProposalOption, RoadState, Tier
 from guard.guard import SafetyGuard
 from brains.context import WorldContext
 from brains.incident import IncidentDetector
@@ -84,7 +84,7 @@ def test_person_a_silk_board_recording_integrates_with_person_b() -> None:
     assert any(c.rule_id == "R08" and not c.passed for c in v_div.checks)
 
     # Verify Guard ExecCommand converts cleanly to Person A A6 Executor format
-    from contracts.messages import DecisionChoice, InterventionPlan
+    from decision_contracts.messages import DecisionChoice, InterventionPlan
     from brains.person_a_adapter import to_person_a_exec_command_dict
 
     plan = InterventionPlan(
@@ -233,8 +233,8 @@ def test_person_a_a5_context_weather_and_guard_compatibility() -> None:
 def test_person_a_a7_evaluator_and_scorecard_integration() -> None:
     """Verify Person B Chooser + Scorecard + Guard handle Person A A7 EvalResult shapes (including ev_eta_s=None, int disruption, delta equity, timeout)."""
     import asyncio
-    from contracts.interfaces import Snapshot
-    from contracts.messages import JunctionInfo, PhaseInfo
+    from decision_contracts.interfaces import Snapshot
+    from decision_contracts.messages import JunctionInfo, PhaseInfo
     from guard.config import GuardConfig
     from brains.chooser import Chooser
     from brains.person_a_adapter import PersonAEvaluatorAdapter
@@ -327,7 +327,7 @@ def test_person_a_a7_evaluator_and_scorecard_integration() -> None:
     a_good = Action(action_id="a1", kind=ActionKind.SIGNAL_RETIME, incident_id="inc-1", ttl_s=120.0, params={"junction_id": "J1", "green_deltas": {"p1": 5.0}})
     a_to = Action(action_id="a2", kind=ActionKind.SIGNAL_RETIME, incident_id="inc-1", ttl_s=120.0, params={"junction_id": "J1", "green_deltas": {"p1": 8.0}})
 
-    from contracts.messages import InterventionPlan
+    from decision_contracts.messages import InterventionPlan
 
     plan = InterventionPlan(
         source="coordinator",
@@ -357,7 +357,7 @@ def test_person_a_a7_evaluator_and_scorecard_integration() -> None:
 
 def test_person_a_profiles_outcomes_twin_and_whatif_integration() -> None:
     """Verify A10 profiles.csv.gz, OutcomeMeasure, A11 TwinKpi, and X2 WhatIf Guard callback."""
-    from contracts.messages import JunctionInfo, PhaseInfo, TwinKpi
+    from decision_contracts.messages import JunctionInfo, PhaseInfo, TwinKpi
     from brains.person_a_adapter import adapt_person_a_message, whatif_guard_check
     from brains.profiles import SpeedProfileStore
 

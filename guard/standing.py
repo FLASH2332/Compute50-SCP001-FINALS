@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from uuid import uuid4
 
-from contracts.messages import Action, ActionKind, IncidentKind
+from decision_contracts.messages import Action, ActionKind, IncidentKind
 
 
 @dataclass

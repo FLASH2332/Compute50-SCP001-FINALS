@@ -7,8 +7,8 @@ import time
 from dataclasses import dataclass, field
 from uuid import uuid4
 
-from contracts.interfaces import Evaluator, Snapshot
-from contracts.messages import (
+from decision_contracts.interfaces import Evaluator, Snapshot
+from decision_contracts.messages import (
     ContextRestriction,
     Envelope,
     EventIncident,

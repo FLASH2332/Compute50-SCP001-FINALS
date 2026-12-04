@@ -5,8 +5,8 @@ from __future__ import annotations
 import time
 from uuid import uuid4
 
-from contracts.interfaces import Snapshot
-from contracts.messages import (
+from decision_contracts.interfaces import Snapshot
+from decision_contracts.messages import (
     ActionKind,
     ActionVerdict,
     DecisionChoice,

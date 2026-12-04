@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from contracts.messages import IncidentStatus
+from decision_contracts.messages import IncidentStatus
 from brains.config import PolicyConfig, load_policy_config
 
 

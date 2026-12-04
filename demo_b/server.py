@@ -29,9 +29,9 @@ from brains.routing import RoadEdge, RoutingAgent
 from brains.signal import NeighbourSummary, SignalAgent
 from brains.silkboard_graph import load_silkboard_graph
 from brains.train_forecast import fit_forecaster_from_recording
-from contracts.fakes import FakeEvaluator
-from contracts.interfaces import Snapshot
-from contracts.messages import (
+from decision_contracts.fakes import FakeEvaluator
+from decision_contracts.interfaces import Snapshot
+from decision_contracts.messages import (
     Action,
     ActionKind,
     DecisionGuarded,

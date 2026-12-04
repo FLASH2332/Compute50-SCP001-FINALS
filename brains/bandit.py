@@ -7,7 +7,7 @@ import random
 from dataclasses import dataclass
 from pathlib import Path
 
-from contracts.messages import OptionScore, OutcomeMeasure
+from decision_contracts.messages import OptionScore, OutcomeMeasure
 
 
 @dataclass

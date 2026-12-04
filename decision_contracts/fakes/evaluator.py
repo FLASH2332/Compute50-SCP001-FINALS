@@ -5,7 +5,7 @@ from __future__ import annotations
 import time
 from uuid import uuid4
 
-from contracts.messages import EvalResult, ProposalOption, Provenance
+from decision_contracts.messages import EvalResult, ProposalOption, Provenance
 
 
 class FakeEvaluator:

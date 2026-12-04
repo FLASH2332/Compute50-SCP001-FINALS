@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from contracts.messages import (
+from decision_contracts.messages import (
     Action,
     ActionKind,
     ContextRestriction,

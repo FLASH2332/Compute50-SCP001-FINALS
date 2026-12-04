@@ -6,7 +6,7 @@ import json
 import random
 from pathlib import Path
 
-from contracts.messages import OptionScore, OutcomeMeasure, Provenance
+from decision_contracts.messages import OptionScore, OutcomeMeasure, Provenance
 from brains.bandit import ContextualBandit
 
 

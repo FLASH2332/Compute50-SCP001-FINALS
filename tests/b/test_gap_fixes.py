@@ -8,8 +8,8 @@ import gzip
 import json
 from pathlib import Path
 
-from contracts.fakes import FakeEvaluator
-from contracts.messages import (
+from decision_contracts.fakes import FakeEvaluator
+from decision_contracts.messages import (
     Action,
     ActionKind,
     DecisionChoice,

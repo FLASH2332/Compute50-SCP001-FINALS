@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from contracts.fakes import FakeEvaluator
-from contracts.messages import (
+from decision_contracts.fakes import FakeEvaluator
+from decision_contracts.messages import (
     Action,
     ActionKind,
     DecisionChoice,
@@ -217,7 +217,7 @@ def test_pipeline_can_skip_profile_loading() -> None:
 def test_assumed_profile_needs_slow_speed_rule_to_agree() -> None:
     from brains.incident import IncidentDetector
     from brains.profiles import SpeedProfileStore
-    from contracts.messages import SegmentState
+    from decision_contracts.messages import SegmentState
 
     real, borrowed = SpeedProfileStore(), SpeedProfileStore()
     real.set_profile("s", 7, mean_mps=12.0, std_mps=1.0)
@@ -253,7 +253,7 @@ def test_confounded_worse_outcome_escalates_without_revert() -> None:
 
 
 def test_person_a_world_source_allowed_on_its_topics() -> None:
-    from contracts.topics import Topic, is_publisher_allowed
+    from decision_contracts.topics import Topic, is_publisher_allowed
 
     for topic in (Topic.EVAL_RESULT, Topic.EXEC_RESULT, Topic.OUTCOME_MEASURE, Topic.TWIN_KPI):
         assert is_publisher_allowed(topic, "world")

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from contracts.messages import EvalResult, OptionScore
+from decision_contracts.messages import EvalResult, OptionScore
 from brains.config import PolicyConfig, load_policy_config
 
 

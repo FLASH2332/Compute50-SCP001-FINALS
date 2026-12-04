@@ -5,9 +5,9 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
-from contracts.fakes import FakeEvaluator
-from contracts.interfaces import Snapshot
-from contracts.messages import (
+from decision_contracts.fakes import FakeEvaluator
+from decision_contracts.interfaces import Snapshot
+from decision_contracts.messages import (
     Action,
     ActionKind,
     ContextRestriction,

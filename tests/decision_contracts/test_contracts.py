@@ -7,9 +7,9 @@ import asyncio
 import pytest
 from pydantic import ValidationError
 
-from contracts.fakes import FakeEvaluator, FakeGuard
-from contracts.interfaces import Snapshot
-from contracts.messages import (
+from decision_contracts.fakes import FakeEvaluator, FakeGuard
+from decision_contracts.interfaces import Snapshot
+from decision_contracts.messages import (
     Action,
     ActionKind,
     ContextRestriction,
@@ -45,7 +45,7 @@ from contracts.messages import (
     Tier,
     weakest_provenance,
 )
-from contracts.topics import Topic, is_publisher_allowed
+from decision_contracts.topics import Topic, is_publisher_allowed
 
 
 def test_every_message_round_trips_json() -> None:
@@ -134,7 +134,7 @@ def test_fixtures_validate_against_schema() -> None:
         "event.incident": EventIncident,
         "exec.command": ExecCommand,
     }
-    fixtures_dir = Path(__file__).resolve().parent.parent.parent / "fixtures"
+    fixtures_dir = Path(__file__).resolve().parent.parent.parent / "fixtures" / "b"
     files = sorted(fixtures_dir.glob("*.jsonl"))
     assert len(files) >= 8
     for fp in files:

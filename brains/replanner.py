@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from contracts.messages import (
+from decision_contracts.messages import (
     Action,
     ActionKind,
     ContextRestriction,

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from contracts.messages import IncidentKind, IncidentStatus, SegmentState
+from decision_contracts.messages import IncidentKind, IncidentStatus, SegmentState
 from brains.fusion import EvidenceFusion, EvidenceItem
 from brains.incident import IncidentDetector
 from brains.profiles import SpeedProfileStore

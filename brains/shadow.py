@@ -6,7 +6,7 @@ import time
 from enum import StrEnum
 from uuid import uuid4
 
-from contracts.messages import PolicyProposal, Provenance
+from decision_contracts.messages import PolicyProposal, Provenance
 
 
 class AuthorityStage(StrEnum):

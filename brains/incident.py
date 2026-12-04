@@ -6,7 +6,7 @@ import time
 from dataclasses import dataclass, field
 from uuid import uuid4
 
-from contracts.messages import (
+from decision_contracts.messages import (
     EventIncident,
     IncidentKind,
     IncidentStatus,

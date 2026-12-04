@@ -6,7 +6,7 @@ import time
 from dataclasses import dataclass
 from uuid import uuid4
 
-from contracts.messages import Provenance, RiskScore
+from decision_contracts.messages import Provenance, RiskScore
 from brains.config import PolicyConfig, load_policy_config
 
 

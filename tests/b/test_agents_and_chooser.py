@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import asyncio
 
-from contracts.fakes import FakeEvaluator
-from contracts.interfaces import Snapshot
-from contracts.messages import (
+from decision_contracts.fakes import FakeEvaluator
+from decision_contracts.interfaces import Snapshot
+from decision_contracts.messages import (
     Action,
     ActionKind,
     ContextRestriction,
@@ -331,7 +331,7 @@ def test_unevaluated_option_cannot_be_auto() -> None:
     res = asyncio.run(Chooser(g, ev).choose(plan, snap))
     # Even if forced through guard.review with option_evaluated=False, tier >= APPROVE
     v = g.review(res.choice.model_copy(update={"chosen_option_id": "opt-timeout"}), plan, snap, option_evaluated=False).verdicts[0]
-    from contracts.messages import Tier
+    from decision_contracts.messages import Tier
     assert v.tier >= Tier.APPROVE
 
 

@@ -10,7 +10,7 @@ from uuid import uuid4
 import numpy as np
 from sklearn.ensemble import GradientBoostingRegressor
 
-from contracts.messages import PredictForecast, Provenance
+from decision_contracts.messages import PredictForecast, Provenance
 
 
 @dataclass(frozen=True)
