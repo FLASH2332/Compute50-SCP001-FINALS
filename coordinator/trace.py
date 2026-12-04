@@ -27,6 +27,9 @@ class TraceStore:
     def attach(self, bus) -> None:
         bus.subscribe("*", self.add, "trace")
 
+    def clear(self) -> None:
+        self.db.executescript("DELETE FROM messages; DELETE FROM forecasts;")
+
     def add(self, msg) -> None:
         d = msg.model_dump(mode="json")
         text = json.dumps(d)

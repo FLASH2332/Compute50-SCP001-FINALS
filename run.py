@@ -67,6 +67,31 @@ class Controls:
         self.bus, self.cfg, self.speed = bus, cfg, args.speed
         self.world, self.brains, self.scenario = args.world, args.brains, scenario
         self.replay_task = None
+        self.trace = self.desk = self.coordinator = None  # set by amain; reset() clears whichever are present
+
+    async def _stop_replay(self) -> None:
+        if self.replay_task and not self.replay_task.done():
+            self.replay_task.cancel()
+            await asyncio.gather(self.replay_task, return_exceptions=True)
+        await self.bus.drain()  # messages already queued must not land after the clear
+
+    async def reset(self, scenario: str | None = None) -> None:
+        """Forget the run (trace, cards, live state, plan counters); then replay `scenario` if given."""
+        if self.world != "fake":
+            raise NotImplementedError
+        await self._stop_replay()
+        for part in (self.trace, self.desk, self.coordinator, getattr(self.bus, "live_state", None)):
+            if part is not None:
+                (part.clear if part is self.trace else part.reset)()
+        if scenario:
+            self.restart_scenario(scenario)
+
+    async def replay_log(self, name: str) -> None:
+        """Reset, then replay a recorded bus log from paths.log_dir (the caller has validated `name`)."""
+        from bus.replay import replay
+        await self.reset()
+        self.replay_task = asyncio.get_running_loop().create_task(
+            replay(self.bus, Path(self.cfg["paths"]["log_dir"]) / name, self.speed, fresh_ids=True))
 
     def restart_scenario(self, name: str) -> None:
         if self.world != "fake":
@@ -151,11 +176,13 @@ async def amain(args, factories=None) -> int:
     desk = ApprovalDesk(bus)
     desk.attach()
     llm = F["LLMClient"](cfg, mode)
-    F["Coordinator"](bus, cfg, llm).start()
+    coordinator = F["Coordinator"](bus, cfg, llm)
+    coordinator.start()
     parser = F["ReportParser"](bus, cfg, llm)
     parser.start()
     explainer = F["Explainer"](llm)
     controls = Controls(bus, cfg, args, scenario)
+    controls.trace, controls.desk, controls.coordinator = trace, desk, coordinator
 
     if args.brains == "real":
         import brains

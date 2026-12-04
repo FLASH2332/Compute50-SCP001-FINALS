@@ -49,6 +49,11 @@ class Coordinator:
         elif t == "obs.report":
             self.reports = (self.reports + [msg.raw_text])[-3:]
 
+    def reset(self):
+        """Forget the run (not net.info) so a replay gives the same plan ids again."""
+        self.buf.clear(), self.incidents.clear(), self.n.clear(), self.last_plan.clear(), self.ev.clear()
+        self.rain, self.reports = 0.0, []
+
     def _add(self, msg):
         # our own plans and anything coordinator-made is ignored, except the labelled adversarial test
         if msg.source.startswith("coordinator") and msg.source != "coordinator.adversarial":

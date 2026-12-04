@@ -31,6 +31,13 @@ class ApprovalDesk:
         # one subscription so plan/eval data is always seen before the decision that uses it
         self.bus.subscribe("*", self._on_msg, "approvals")
 
+    def reset(self) -> None:
+        for d in (self._cards, self._known, self._handled, self._plans, self._proposals, self._evals,
+                  self._incidents):
+            d.clear()
+        self._ts_sim = 0.0
+        self._changed()
+
     # ---- reading ----
     def cards(self) -> list[dict]:
         self._expire()
