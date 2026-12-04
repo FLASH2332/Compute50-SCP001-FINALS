@@ -34,6 +34,7 @@ from decision_contracts import messages as b
 from integration import messages
 from integration.params import Refused, Translator
 from integration.world import LiveWorld
+from world.evaluator import SETTINGS as EVAL_SETTINGS
 from world.network import ROOT
 
 log = logging.getLogger("integration")
@@ -63,7 +64,9 @@ class LookAhead:
                     action["kind"], action["params"], self._live.now, action["ttl_s"])}
                 for action in option["actions"]]}
             for option in options]
-        return await self._live.evaluate_plan(plan_id, translated, horizon_s=horizon_s, timeout_s=timeout_s)
+        # B's chooser always asks for 8 s; in the joined run a 600 s copy needs ~22 s, so the world's limit applies.
+        return await self._live.evaluate_plan(plan_id, translated, horizon_s=horizon_s,
+                                              timeout_s=EVAL_SETTINGS["timeout_s"])
 
     async def evaluate(self, plan_id, option, horizon_s=None, timeout_s=None):
         results = await self.evaluate_plan(plan_id, [option], horizon_s, timeout_s)
