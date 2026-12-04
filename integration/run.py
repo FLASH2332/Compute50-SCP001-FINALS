@@ -30,7 +30,6 @@ from brains.pipeline import DecisionPipeline
 from bus.bus import Bus
 from contracts.config import load_app_config
 from contracts.messages import SystemHealth
-from coordinator.trace import TraceStore
 from decision_contracts import messages as b
 from integration import messages
 from integration.params import Refused, Translator
@@ -212,9 +211,12 @@ class System:
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
         self.bus = Bus(Path(cfg["paths"]["log_dir"]) / f"{stamp}.jsonl")
         self.bus.bind_loop(asyncio.get_running_loop())  # the world publishes from its own thread
+        # imported here, not at the top: look-ahead workers import this module before libsumo,
+        # and sqlite3 (which these two bring in) stops libsumo from loading
+        from coordinator.playbook import Playbook
+        from coordinator.trace import TraceStore
         self.trace = TraceStore(cfg["paths"]["trace_db"])
         self.trace.attach(self.bus)
-        from coordinator.playbook import Playbook
         self.playbook = Playbook(cfg["paths"]["playbook_db"])
         self.playbook.attach(self.bus)
         self.desk = ApprovalDesk(self.bus)

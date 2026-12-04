@@ -21,16 +21,19 @@ uv run pytest tests/integration
 | What | Seen | Where |
 | --- | --- | --- |
 | No crash is detected | S02, S29, S37, S38: no `event.incident` in 7 simulated minutes | On S02's road the profile is 8.1 ± 6.3 m/s, so a standing queue is only -1.3 deviations; the detector needs -2.5 (`data/profiles.csv.gz`, `brains/incident.py`) |
-| Look-ahead is too slow | S05: both options timed out at 8 s, so do-nothing was chosen and no card appeared | `world/evaluator.py` with B's 600 s horizon and 8 s limit |
-| Silk Board cannot be retimed | R01 blocks any retime: one of its greens is 5 s | `guard/rules.py` against the imported signal program |
+| Look-ahead is too slow | S05: both options timed out at 8 s, so do-nothing was chosen and no card appeared. The same 600 s look-ahead took 10.5 s when given more time | `world/evaluator.py` with B's 600 s horizon and 8 s limit |
+| Most Silk Board retimes are blocked | One of its greens is 5 s, so R01 blocks any retime that does not lengthen that green by at least 5 s | `guard/rules.py` against the imported signal program |
 | Revert | Nothing issues a revert command (S21, S22, S41) | B |
 | Standing approvals | Not connected from the console to B's store | integration |
+| What-if sandbox (X2) | `world/whatif.py` is not started: C has no route or panel for it | integration, C |
+| Live traffic (A9) | Not part of this run; use `python -m data.live` (its values may not go on the bus) | by design |
 
 Found by reading the code, not by running it: the retime rate limit R15 never fires (nothing records
 the last retime), the pipeline gives the signal agent no phase-to-approach map, and R05 has no
 conflicting-movement data.
 
 Approvals expire in simulated time: at `--speed 5` an operator has a fifth of the card's countdown.
-The React console was not tried; only the API behind it.
+The React console was not tried; only the API behind it. `ui/dist` is not built, so the console address
+answers 404 until someone builds the UI (`ui/package.json`).
 
 The end-to-end test uses a stand-in look-ahead for the reason above.
