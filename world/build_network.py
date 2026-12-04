@@ -16,12 +16,12 @@ import sumo
 import sumolib
 
 from world.network import (
-    CONFIG, DETECTORS_FILE, FEATURES_FILE, NET_DIR, NET_FILE, PROFILES, junction_nodes, route_file,
+    CONFIG, DETECTORS_FILE, FEATURES_FILE, NET_DIR, NET_FILE, PROFILES, VTYPES_FILE,
+    junction_nodes, route_file,
 )
 
 HOME = Path(sumo.SUMO_HOME)
 OSM_FILES = sorted((NET_DIR / "raw").glob("*.osm.gz"))
-VTYPES_FILE = NET_DIR / "vtypes.add.xml"
 
 VTYPES = {
     "two_wheeler": 'vClass="motorcycle" length="2.0" width="0.8" minGap="1.0" minGapLat="0.3" latAlignment="arbitrary"',
@@ -40,6 +40,12 @@ def strip_comments(path):
     """SUMO's file headers record local paths and timestamps; keep them out of git."""
     with gzip.open(path, "rb") as handle:
         text = re.sub(rb"<!--.*?-->\s*", b"", handle.read(), flags=re.DOTALL)
+    path.write_bytes(gzip.compress(text, mtime=0))
+
+
+def drop_vtypes(path):
+    with gzip.open(path, "rb") as handle:
+        text = re.sub(rb"\s*<vType [^>]*/>", b"", handle.read())
     path.write_bytes(gzip.compress(text, mtime=0))
 
 
@@ -178,6 +184,7 @@ def build_demand():
                 check=True, cwd=folder,
             )
         strip_comments(route_file(name))
+        drop_vtypes(route_file(name))  # loaded from VTYPES_FILE instead
 
 
 def main():

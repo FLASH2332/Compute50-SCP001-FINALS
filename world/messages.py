@@ -75,3 +75,30 @@ class ObsEmergency(Envelope):
     position: tuple[float, float]  # lon, lat
     destination: str  # segment id
     priority: int
+
+
+class Action(_Part):
+    kind: str
+    action_id: str
+    ttl_s: float
+    incident_id: str | None = None
+    params: dict
+
+
+class ExecCommand(Envelope):
+    """`op` and `expires_at_sim` are additions to the contract; agree them at Task 0."""
+
+    type: Literal["exec.command"] = "exec.command"
+    decision_id: str
+    action: Action
+    authorised_by: str  # "auto", "operator:<id>", "standing:<id>", "timeout_fallback"
+    op: Literal["apply", "revert"] = "apply"
+    expires_at_sim: float | None = None
+
+
+class ExecResult(Envelope):
+    type: Literal["exec.result"] = "exec.result"
+    action_id: str
+    decision_id: str
+    status: Literal["applied", "refused", "failed", "reverted", "expired"]
+    detail: str = ""

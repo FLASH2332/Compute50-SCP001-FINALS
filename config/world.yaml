@@ -50,3 +50,9 @@ sensors:
   ttc_threshold_s: 1.5
   # lowest speed / free speed for each level of service; below E is F
   los_min_speed_ratio: {A: 0.85, B: 0.67, C: 0.5, D: 0.4, E: 0.3}
+
+executor:
+  compliance_share: 0.6      # drivers who follow a speed advisory or sign
+  preempt_distance_m: 300    # a green corridor starts this far ahead of the vehicle
+  min_green_s: 10            # a pre-emption never cuts a green shorter than this
+  reroutes_per_step: 5       # diversions are staggered

@@ -25,6 +25,7 @@ class World:
         self._publish = publish
         self._clock = clock or Clock()
         self._listeners = []
+        self._start_listeners = []
         self._folder = tempfile.TemporaryDirectory()
         self._snapshot = str(Path(self._folder.name) / "snapshot.xml")
         self._label = f"world-{uuid.uuid4().hex}"
@@ -42,6 +43,10 @@ class World:
         """Call `listener(world)` after every simulation step."""
         self._listeners.append(listener)
 
+    def on_start(self, listener):
+        """Call `listener(world)` on every start and reset (not on crash recovery)."""
+        self._start_listeners.append(listener)
+
     def start(self, seed, scenario):
         self._disconnect()
         self._run = (scenario, seed)
@@ -49,6 +54,8 @@ class World:
         self.status = "ok"
         self._connect()
         self._save_snapshot()
+        for listener in self._start_listeners:
+            listener(self)
         self._report()
 
     def reset(self):

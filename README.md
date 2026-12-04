@@ -64,3 +64,17 @@ Know before using it:
 ### Recording for building without the simulator
 
 `data/recordings/am_peak_seed1.jsonl.gz` holds 15 simulated minutes of messages (one JSON object per line, SIM data). `data/recordings/net_info.json.gz` describes the network.
+
+## Executor (A6)
+
+`world.executor.Executor(publish)`, then `executor.attach(world)` before `world.start(...)`. Pass each `exec.command` to `executor.handle(...)`; it publishes `exec.result` and `executor.active()` lists what is running.
+
+Conventions to agree at Task 0 (shapes in `world/messages.py`):
+
+- `op` (`apply` or `revert`) and `expires_at_sim` are additions to the contract.
+- Only `source="guard"` is accepted. Dispatch needs `authorised_by="operator:<id>"`.
+- `DIVERSION`: `from_segment` is the road traffic is steered away from.
+- `SIGNAL_RETIME`: `green_deltas` maps a green phase index to seconds. It starts and reverts at a cycle boundary.
+- Signs: `sign_id` is a segment id, and a sign slows traffic only if its slots include `speed_kmh`.
+- Lane reversal is refused (not supported).
+- The executor does not enforce the Guard's safety rules.
