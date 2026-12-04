@@ -10,7 +10,7 @@ coordinator:
   llm_trigger_min_factors: 2          # factors: >=2 open incidents, rain, active emergency, school window
   school_windows: [[27000, 32400], [52200, 57600]]   # 07:30-09:00, 14:30-16:00 in sim seconds of day
 llm:
-  mode: off                           # off | cache | live (run.py --llm overrides)
+  mode: "off"                          # off | cache | live (run.py --llm overrides)
   deadline_s: 6                       # whole call incl. retries and fallbacks
   attempt_timeout_s: 4
   retries_per_model: 1
