@@ -1,0 +1,38 @@
+{
+ "task": "plan",
+ "model": "seed-stub",
+ "output": {
+  "options": [
+   {
+    "label": "Divert and slow",
+    "actions": [
+     {
+      "kind": "DIVERSION",
+      "params": {
+       "from_segment": "1411121774#3",
+       "via": [
+        "239438610#8"
+       ],
+       "share": 0.5,
+       "classes": [
+        "car"
+       ],
+       "until": 31000.0
+      },
+      "ttl_s": 300.0
+     },
+     {
+      "kind": "SPEED_ADVISORY",
+      "params": {
+       "segments": [
+        "239438610#8"
+       ],
+       "speed_kmh": 30
+      },
+      "ttl_s": 300.0
+     }
+    ]
+   }
+  ]
+ }
+}

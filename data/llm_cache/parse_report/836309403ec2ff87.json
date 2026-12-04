@@ -1,0 +1,11 @@
+{
+ "task": "parse_report",
+ "model": "seed-stub",
+ "output": {
+  "claim": "hazard",
+  "place_text": "Sarjapura Road",
+  "segment_id": null,
+  "severity": "high",
+  "confidence": 0.7
+ }
+}
