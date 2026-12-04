@@ -213,3 +213,25 @@ Decisions:
 - **Signal timings: yes, by hand.** Where OpenCity has sheets for our 7 junctions, copy their cycle and green times by hand into A's world config as the baseline timings, and cite the source. Don't write a PDF parser.
 - **Map style: optional.** OpenFreeMap tiles (dark style, no API key) may replace the OSM raster base map; keep the plain-background fallback for offline.
 - **Skip:** theTraffic's trip-based timing estimators, Google 3D tiles, and the flight, satellite and earthquake layers.
+
+
+## 4. Decision log
+
+Every decision taken in chat about C's slice, newest last. Add a line here whenever a new one is made.
+
+| Date | Decision | Why / where |
+|---|---|---|
+| 2026-12-04 | C writes only its own part of `contracts/` (envelope, C's messages, topic permissions, fixtures loader); A's and B's messages are read loosely through `coordinator/views.py` until they add theirs. | User choice; spec §3.2–3.3. |
+| 2026-12-04 | Scope for now: C P0 + LLM-backed P1 (C1–C9). C10 playbook views, C11 demo director, C12 later. | User choice. |
+| 2026-12-04 | LLM stays provider-neutral: one client for any OpenAI-compatible host (Groq, OpenRouter, …) plus Anthropic, raw `httpx`, no vendor SDK; providers and fallback order in `config/app.yaml`, keys in `.env`. Retries only 429/5xx/network, backoff, 6 s deadline, then cache, then rules. | User asked to keep it general; omniout reliability rules. `providers: []` is still empty. |
+| 2026-12-04 | Work on branch `c/experience`, based on A's `a/setup` (A owns `pyproject.toml`/`uv.lock`; a second project file on `main` would conflict). Never merge into `main` or other branches from here. | My call, accepted. |
+| 2026-12-04 | Never add Claude as a contributor: no `Co-Authored-By`, no "Generated with" footers, no Claude mention in commits or PRs, until the user says otherwise. | User rule. |
+| 2026-12-04 | Build split: one foundation agent, then three parallel agents (Platform, Brain, UI) on disjoint files; I review and merge. | Approach A in the spec. |
+| 2026-12-04 | `--world=fake` / `--brains=fake` mean fixture replay (A's and B's fakes don't exist yet). | Spec §2. |
+| 2026-12-04 | Topic table: `eval.result` and `outcome.measure` are published by A (plus `brains.*` for B's FakeEvaluator on `eval.result`). | Team plan topic table; fixed in `contracts/topics.py`. |
+| 2026-12-04 | Fixture files are pinned to LF line endings (`.gitattributes`); `llm.mode` is quoted `"off"` in YAML. | Windows checkout broke the determinism test; YAML read `off` as `False`. |
+| 2026-12-04 | Fixtures no longer contain a plan; their fake decisions use the real coordinator's ids, and the UI mock mode uses the coordinator's saved plans. | Option 1 of Q7 (user choice). Option 2, a reacting fake chooser/Guard, was not chosen. |
+| 2026-12-04 | Chat decisions are recorded in this guide (Q&A plus this log). | User request. |
+| 2026-12-04 | Push `c/experience` to `origin` only; no merge, no PR. | User request. |
+
+Open items still to decide or fix are tracked in `tasks/todo.md` (outside the repo) and in Q1/Q7 above: the duplicate `obs.advisory` shape with A, the trace database piling up across runs, the LLM provider list, and the contract additions to agree with A and B.
