@@ -1,4 +1,4 @@
-import type { Card, Trace } from '../types'
+import type { Camera, Card, Clip, LiveSpeeds, Trace } from '../types'
 
 export interface Result { status: number; body: any }
 
@@ -13,7 +13,13 @@ export interface Api {
   adversarial(): Promise<Result>
   scenario(name: string): Promise<Result>
   approvals(): Promise<Card[]>
+  cameras(): Promise<Camera[]>
+  clips(): Promise<Clip[]>
+  play(camera_id: string, clip_id: string): Promise<Result>
+  liveSpeeds(): Promise<LiveSpeeds>
 }
+
+export const LIVE_DOWN: LiveSpeeds = { available: false, reason: 'live data unavailable', credit: '© TomTom', polled_at: null, caveats: [], roads: [] }
 
 async function call(method: string, url: string, body?: unknown): Promise<Result> {
   try {
@@ -36,6 +42,10 @@ export const liveApi: Api = {
   adversarial: () => call('POST', '/api/demo/adversarial'),
   scenario: name => call('POST', '/api/demo/scenario', { name }),
   approvals: async () => (await call('GET', '/api/approvals')).body ?? [],
+  cameras: async () => { const r = await call('GET', '/api/cameras'); return r.status === 200 && Array.isArray(r.body) ? r.body : [] },
+  clips: async () => { const r = await call('GET', '/api/clips'); return r.status === 200 && Array.isArray(r.body) ? r.body : [] },
+  play: (camera_id, clip_id) => call('POST', '/api/video/play', { camera_id, clip_id }),
+  liveSpeeds: async () => { const r = await call('GET', '/api/live/speeds'); return r.status === 200 && r.body ? r.body : LIVE_DOWN },
 }
 
 let current: Api = liveApi
