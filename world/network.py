@@ -19,6 +19,7 @@ CONFIG = yaml.safe_load((ROOT / "config" / "world.yaml").read_text(encoding="utf
 NET_DIR = ROOT / "world" / "net"
 NET_FILE = NET_DIR / "silkboard.net.xml.gz"
 FEATURES_FILE = NET_DIR / "features.json"
+DETECTORS_FILE = NET_DIR / "detectors.add.xml"
 
 # profile name -> simulated start time (seconds since midnight)
 PROFILES = {name: p["start"] for name, p in CONFIG["demand"]["profiles"].items()}
@@ -80,6 +81,12 @@ def sumo_args(profile, seed):
         "--begin", str(PROFILES[profile]),
         "--seed", str(seed),
         "--lateral-resolution", str(CONFIG["sublane_resolution_m"]),
+        "--additional-files", str(DETECTORS_FILE),
+        # near-miss measures, read live over TraCI (no output file)
+        "--device.ssm.probability", "1",
+        "--device.ssm.measures", "TTC PET",
+        "--device.ssm.thresholds", "3.0 2.0",
+        "--device.ssm.file", "NUL",
         *STATE_ARGS,
     ]
 

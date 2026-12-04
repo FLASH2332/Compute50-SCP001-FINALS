@@ -52,3 +52,15 @@ Know before using it:
 ## Running the world (A2)
 
 `world.bridge.World(publish=...)` runs SUMO: `start(seed, scenario)`, `tick()` (paced, 1x to 5x), `step()` (unpaced), `pause()`, `resume()`, `reset()`, `close()`. `scenario` is a demand profile name for now. Register sensors with `on_step`.
+
+## Sensors (A3)
+
+`world.sensors.Sensors(publish, seed)`, then `sensors.attach(world)` before `world.start(...)`. It publishes `road.state` and `obs.emergency` every 5 simulated seconds and `safety.conflicts` every 30. Message shapes are in `world/messages.py`.
+
+- Detectors cover only the lanes approaching the 7 signalised junctions. Other segments appear only when GPS probes drive on them (`quality` 0.5).
+- Values are `null` when no healthy source covers a segment. `flow_veh_h` is an addition to the agreed fields.
+- Fault switches take a segment id: `drop`, `freeze`, `noise`, `delay`, `restore`.
+
+### Recording for building without the simulator
+
+`data/recordings/am_peak_seed1.jsonl.gz` holds 15 simulated minutes of messages (one JSON object per line, SIM data). `data/recordings/net_info.json.gz` describes the network.

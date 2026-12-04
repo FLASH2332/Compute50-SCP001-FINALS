@@ -16,7 +16,7 @@ import sumo
 import sumolib
 
 from world.network import (
-    CONFIG, FEATURES_FILE, NET_DIR, NET_FILE, PROFILES, junction_nodes, route_file,
+    CONFIG, DETECTORS_FILE, FEATURES_FILE, NET_DIR, NET_FILE, PROFILES, junction_nodes, route_file,
 )
 
 HOME = Path(sumo.SUMO_HOME)
@@ -136,6 +136,28 @@ def demo_od(net):
     return [start, goal]
 
 
+def build_detectors():
+    """An area detector and an entry loop on every lane approaching a signalised junction."""
+    net = sumolib.net.readNet(str(NET_FILE), withPrograms=True)
+    approaches = {}
+    for tls in net.getTrafficLights():
+        nodes = junction_nodes(tls)
+        for node in nodes:
+            for edge in node.getIncoming():
+                if edge.allows("passenger") and edge.getFromNode() not in nodes:
+                    approaches[edge.getID()] = edge
+    lines = []
+    for _, edge in sorted(approaches.items()):
+        for lane in edge.getLanes():
+            if not lane.allows("passenger"):
+                continue
+            end = lane.getLength()
+            start = max(0.0, end - CONFIG["sensors"]["detector_length_m"])
+            lines.append(f'    <laneAreaDetector id="e2_{lane.getID()}" lane="{lane.getID()}" pos="{start:.2f}" endPos="{end:.2f}" period="60" file="NUL" friendlyPos="true"/>')
+            lines.append(f'    <inductionLoop id="e1_{lane.getID()}" lane="{lane.getID()}" pos="{start:.2f}" period="60" file="NUL" friendlyPos="true"/>')
+    DETECTORS_FILE.write_text("<additional>\n" + "\n".join(lines) + "\n</additional>\n", encoding="utf-8")
+
+
 def build_demand():
     demand = CONFIG["demand"]
     shares = " ".join(str(demand["mix"][name]) for name in VTYPES)
@@ -163,6 +185,7 @@ def main():
     features = osm_features(net)
     features["demo_od"] = demo_od(net)
     FEATURES_FILE.write_text(json.dumps(features, indent=1) + "\n", encoding="utf-8")
+    build_detectors()
     build_demand()
 
 

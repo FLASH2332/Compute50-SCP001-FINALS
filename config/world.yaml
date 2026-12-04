@@ -41,3 +41,12 @@ demand:
   mix: {two_wheeler: 0.45, auto: 0.15, car: 0.30, bus: 0.04, truck: 0.06}
 
 sublane_resolution_m: 0.8
+
+sensors:
+  state_every_s: 5
+  conflicts_every_s: 30
+  detector_length_m: 100
+  probe_share: 0.1
+  ttc_threshold_s: 1.5
+  # lowest speed / free speed for each level of service; below E is F
+  los_min_speed_ratio: {A: 0.85, B: 0.67, C: 0.5, D: 0.4, E: 0.3}
