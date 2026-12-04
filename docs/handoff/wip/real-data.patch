@@ -21,6 +21,61 @@ index 84e6704..c2ccf31 100644
  
  sublane_resolution_m: 0.8
  
+diff --git a/data/real/README.md b/data/real/README.md
+new file mode 100644
+index 0000000..4b25d21
+--- /dev/null
++++ b/data/real/README.md
+@@ -0,0 +1,31 @@
++# data/real: real Bengaluru data behind the simulation defaults
++
++Design: `docs/superpowers/specs/2026-12-05-benchmark-design.md`, section 2c. Sources, licences and credits: `SOURCES.md`.
++Each input has a script that fetches or derives it and a committed output, so the simulation runs offline.
++
++## Done
++
++| Input | Script | Output | Used by |
++|---|---|---|---|
++| Weather history, Open-Meteo, 2023-2025 | `weather.py` | `weather_silkboard_2023_2025.json`, `weather_typical_day.json` | `world/weather.py`: default rain of every run that sets none (REAL). A scenario or injected rain event replaces it (SYNTHETIC). |
++| Vehicle mix, UVH-26 | `vehicle_mix.py` | `uvh26_vehicle_mix.json` | `config/world.yaml` `demand.mix` |
++| BMTC stops and timetables | `bmtc.py` | `bmtc_corridor.json` | `world/bus_demand.py`, run by `world.build_network.build_demand()`; writes `world/net/busstops.add.xml` and adds bus vehicles to `world/net/demand_*.rou.xml.gz` |
++
++Rebuild: `uv run python -m data.real.weather`, `... vehicle_mix DIR`, `... bmtc GTFS_DIR` (DIR = new empty folder; GTFS_DIR = unzipped `bmtc.zip`), then
++`uv run python -c "from world.build_network import build_demand; build_demand()"`.
++(`python -m world.build_network` also rebuilds the road network, which is not needed here.)
++
++## What is real and what is not
++
++- Weather default: the **median** rain of each hour of day over 3 years. Bengaluru is dry in most hours, so this is 0 mm/h at every hour (condition "clear", provenance REAL). `wet_share` in the file says how often it does rain (6 to 35 % of hours depending on the hour). It is a grid-cell reanalysis, not a gauge. Wet days still come from scenario rain events.
++- Vehicle mix: UVH-26 counts boxes in frames from about 2,800 Bengaluru CCTV cameras (Feb 2025, 06:00-18:00), not unique vehicles and not Silk Board. Mapping: Two-wheeler -> two_wheeler; Three-wheeler -> auto; Hatchback, Sedan, SUV, MUV, Van, Tempo-traveller -> car; Bus, Mini-bus -> bus; Truck, LCV -> truck; Bicycle and Others dropped (not simulated), shares renormalised. Tempo-traveller (12-seat van, ~5.5 m) is a car-size vehicle, not an 11 m bus. Class counts are computed from the released annotation files, not from the paper's tables.
++- BMTC buses: stop positions and trip times are REAL as published by the Namma BMTC app (known to contain errors; arrival times only, interpolated where missing). Weekday services only. A trip is kept if it calls at two or more stops in the bbox. Stops snap to the nearest bus-allowed edge within 40 m, on the kerb (highest-index) lane; a trip runs the shortest path between its stops. 44 route variants are dropped because their stops cannot be joined in our network. **Dwell time (20 s) and stop length (12 m) are ASSUMED** (`config/world.yaml` `demand.buses`). The bus departs at the clock time of its first corridor stop, at the start of that stop's edge.
++- Bus share: the scheduled buses number 569-724 per 4,500 s window (about 20 % of all vehicles), more than the UVH-26 bus share (3.25 %), so the randomly generated bus share is 0 in every profile (`mix_<profile>` in `vtypes.add.xml`). This is what the timetable says; Silk Board is a BMTC hub, but the UVH-26 cameras are city-wide.
++
++## Not done: source blocked
++
++data.opencity.in is not reachable from this environment, so these are not done and the simulation keeps its assumed values:
++
++- Signal timings (BTP timing sheets): still SUMO-generated 90 s cycles.
++- Crash history and black spots (BTP data): `data/blackspots.csv` is still SYNTHETIC.
++- Traffic counts / volumes (consultant reports): demand is not calibrated; trip rates are still assumed.
+diff --git a/data/real/SOURCES.md b/data/real/SOURCES.md
+new file mode 100644
+index 0000000..3c2b286
+--- /dev/null
++++ b/data/real/SOURCES.md
+@@ -0,0 +1,12 @@
++# Real data sources
++
++Every file here is REAL in the provenance sense (copied or computed from a named public source). Fetch date 2026-12-04.
++
++| File | Script | Source URL | Fetched | Licence | Credit |
++|---|---|---|---|---|---|
++| `weather_silkboard_2023_2025.json` (hourly precipitation, temperature, wind, 2023-01-01..2025-12-31) | `weather.py` | https://archive-api.open-meteo.com/v1/archive (latitude 12.9220, longitude 77.6225 = centre of the bbox in `config/world.yaml`; the API snapped to its grid cell at 12.8998, 77.6567, about 4 km away, ~10 km resolution reanalysis, not a rain gauge) | 2026-12-04 | CC BY 4.0 | Weather data by Open-Meteo.com (CC BY 4.0) |
++| `weather_typical_day.json` (hour of day -> median rain mm/h, share of wet hours) | `weather.py --derive` | derived from the file above | 2026-12-04 | CC BY 4.0 | Weather data by Open-Meteo.com (CC BY 4.0) |
++| `uvh26_vehicle_mix.json` (class counts, mapping, shares) | `vehicle_mix.py` | https://huggingface.co/datasets/iisc-aim/UVH-26 (`UVH-26-Train/UVH-26-MV-Train.json`, `UVH-26-Val/UVH-26-MV-Val.json`, majority-vote COCO annotations, revision 59f82c5) | 2026-12-04 | CC BY 4.0 | UVH-26, AIM @ IISc: Sharma et al., arXiv:2511.02563 |
++| `bmtc_corridor.json` (stops in the bbox, route variants and trip times through it) | `bmtc.py` | https://github.com/Vonter/bmtc-gtfs (`gtfs/bmtc.zip`, commit 9932a4f, feed 2026-12-04) | 2026-12-04 | ODbL (the repository's LICENSE); data from the Namma BMTC 2.0 app | Contains information from BMTC via Vonter/bmtc-gtfs (ODbL) |
++
++The ODbL is share-alike for a derived database: `bmtc_corridor.json` and `world/net/busstops.add.xml` / the bus entries in `world/net/demand_*.rou.xml.gz` are derived from it. Keep the credit if they are redistributed.
 diff --git a/data/real/bmtc.py b/data/real/bmtc.py
 new file mode 100644
 index 0000000..cf31b49
@@ -252,7 +307,7 @@ index 0000000..0bbc723
 +    main(sys.argv[1])
 diff --git a/data/real/weather.py b/data/real/weather.py
 new file mode 100644
-index 0000000..671e17e
+index 0000000..e079d79
 --- /dev/null
 +++ b/data/real/weather.py
 @@ -0,0 +1,73 @@
@@ -312,8 +367,8 @@ index 0000000..671e17e
 +        "source": f"Open-Meteo archive, Silk Board centre of bbox, {START}..{END}",
 +        "credit": "Weather data by Open-Meteo.com (CC BY 4.0)",
 +        "note": "median over all days: the typical hour is dry; wet_share is the fraction of hours with rain >= 0.1 mm",
-+        "rain_mm_h": {str(h): statistics.median(v) for h, v in by_hour.items()},
-+        "wet_share": {str(h): round(sum(x >= 0.1 for x in v) / len(v), 3) for h, v in by_hour.items()},
++        "rain_mm_h": {str(h): statistics.median(v or [0.0]) for h, v in by_hour.items()},
++        "wet_share": {str(h): round(sum(x >= 0.1 for x in v) / max(len(v), 1), 3) for h, v in by_hour.items()},
 +        "hours_total": sum(len(v) for v in by_hour.values()),
 +    }
 +
@@ -402,6 +457,142 @@ index 0000000..e03e6a1
 + },
 + "hours_total": 26304
 +}
+diff --git a/docs/superpowers/specs/2026-12-05-benchmark-design.md b/docs/superpowers/specs/2026-12-05-benchmark-design.md
+index 442e7fd..043a547 100644
+--- a/docs/superpowers/specs/2026-12-05-benchmark-design.md
++++ b/docs/superpowers/specs/2026-12-05-benchmark-design.md
+@@ -89,12 +89,12 @@ All of it is Person A's world inputs, so A owns or approves each. Ordered by val
+ 
+ | Data | Source | Replaces | Status |
+ |---|---|---|---|
+-| **Signal timings** (cycle, green per phase, by time window) | OpenCity "Bengaluru City Traffic Signal Data" (BTP timing sheets; 2010–2018 snapshots, no offsets) | SUMO-generated 90 s cycles | Dataset page found; bot check blocked reading its file list. Check whether our 7 junctions are covered; copy numbers by hand, no PDF parser. Silk Board now runs adaptive signals (BATCS), so sheets are a historical baseline; a 2024–25 news figure gives a 285 s cycle at Silk Board at 9:30 am. |
+-| **Vehicle mix** | UVH-26 class counts (≈1.8 M boxes from 2,800 Bengaluru CCTV cameras, 14 classes) | Assumed 45/15/30/4/6 % mix | Compute class shares from the released annotations; real and Bengaluru-wide (not Silk Board-specific). |
+-| **Traffic volumes** | Silk Board peak ≈ 17,800 vehicles/hour (news, method unstated); Hebbal–Silk Board tunnel DPR and other OpenCity consultant reports (cordon and intersection classified counts); CMP 2020, CTTP | Generated trip rates | Find any count near our junctions, then tune demand with SUMO `routeSampler`; until then say "not calibrated" and show the TomTom panel as the reality check. |
+-| **Bus routes and stops** | BMTC stops on OpenCity (KML, ~9,600 stops); community BMTC GTFS (Vonter/bmtc-gtfs, quality uneven) | No buses on fixed routes | Add bus routes through the corridor and stops (buses dwell). |
+-| **Crash history / black spots** | BTP data on OpenCity: station-wise crashes 2024, crash records 2007–2024; BTP black-spot lists (500 m stretches) | Invented `data/blackspots.csv` (SYNTHETIC) | Map police stations / black-spot stretches onto our segments; exact FIR locations are not public. |
+-| **Weather history** | Open-Meteo archive API (free, no key, CC BY 4.0, hourly back to 1940, ~10 km) | Scenario-file weather | A5 already accepts cached Open-Meteo history; fetch once for Silk Board's coordinates, store the file, credit Open-Meteo. |
++| **Signal timings** (cycle, green per phase, by time window) | OpenCity "Bengaluru City Traffic Signal Data" (BTP timing sheets; 2010–2018 snapshots, no offsets) | SUMO-generated 90 s cycles | Dataset page found; bot check blocked reading its file list. Check whether our 7 junctions are covered; copy numbers by hand, no PDF parser. Silk Board now runs adaptive signals (BATCS), so sheets are a historical baseline; a 2024–25 news figure gives a 285 s cycle at Silk Board at 9:30 am. **Not done: source blocked** (data.opencity.in unreachable from the build environment, 2026-12-05). |
++| **Vehicle mix** | UVH-26 class counts (≈1.8 M boxes from 2,800 Bengaluru CCTV cameras, 14 classes) | Assumed 45/15/30/4/6 % mix | Compute class shares from the released annotations; real and Bengaluru-wide (not Silk Board-specific). **Done 2026-12-05:** shares computed from the released UVH-26 majority-vote annotations (train + val, 26,646 frames, 14 classes, 12 mapped onto our 5, bicycle and other dropped) and set as `demand.mix` (REAL, Bengaluru-wide, not Silk Board-specific). Mapping and counts in `data/real/`. |
++| **Traffic volumes** | Silk Board peak ≈ 17,800 vehicles/hour (news, method unstated); Hebbal–Silk Board tunnel DPR and other OpenCity consultant reports (cordon and intersection classified counts); CMP 2020, CTTP | Generated trip rates | Find any count near our junctions, then tune demand with SUMO `routeSampler`; until then say "not calibrated" and show the TomTom panel as the reality check. **Not done: source blocked** (OpenCity). Demand still uncalibrated. |
++| **Bus routes and stops** | BMTC stops on OpenCity (KML, ~9,600 stops); community BMTC GTFS (Vonter/bmtc-gtfs, quality uneven) | No buses on fixed routes | Add bus routes through the corridor and stops (buses dwell). **Done 2026-12-05:** from Vonter/bmtc-gtfs (ODbL): 37 corridor stops, weekday trips with 2+ stops in the bbox scheduled as vehicles with `busStop` dwell (569-724 buses per 4,500 s window); trip times REAL, dwell 20 s and stop geometry ASSUMED; the random bus share is reduced by the scheduled buses (0 left). 44 route variants not routable in our network. |
++| **Crash history / black spots** | BTP data on OpenCity: station-wise crashes 2024, crash records 2007–2024; BTP black-spot lists (500 m stretches) | Invented `data/blackspots.csv` (SYNTHETIC) | Map police stations / black-spot stretches onto our segments; exact FIR locations are not public. **Not done: source blocked** (OpenCity). `data/blackspots.csv` stays SYNTHETIC. |
++| **Weather history** | Open-Meteo archive API (free, no key, CC BY 4.0, hourly back to 1940, ~10 km) | Scenario-file weather | A5 already accepts cached Open-Meteo history; fetch once for Silk Board's coordinates, store the file, credit Open-Meteo. **Done 2026-12-05:** Open-Meteo archive 2023-2025 stored in `data/real/`; the median day is the default rain of runs without scenario rain (REAL, and it is dry at every hour); scenario rain stays SYNTHETIC. Credit: Weather data by Open-Meteo.com (CC BY 4.0). |
+ | **Schools, hospitals** | OpenStreetMap (already used) | — | Real already; school *hours* are assumed (07:30–09:00, 14:30–16:00). |
+ | **Rush hours / weekday pattern** | Police note Tuesday/Wednesday heaviest; TomTom panel live | Profiles at hours 8, 9, 11, 15, 18 only, no weekday pattern | Low priority; keep "assumed" labels. |
+ | **Metro construction, road works** | News / BBMP notices | Scenario events | Add as `road_works` restrictions where known. |
+diff --git a/tests/a/test_real_data.py b/tests/a/test_real_data.py
+new file mode 100644
+index 0000000..53d00a1
+--- /dev/null
++++ b/tests/a/test_real_data.py
+@@ -0,0 +1,93 @@
++"""2c: real Bengaluru data as simulation defaults (data/real/, world/bus_demand.py)."""
++
++import csv
++import gzip
++import json
++from collections import Counter
++
++import pytest
++
++from data.real import bmtc, vehicle_mix
++from data.real import weather as real_weather
++from world.network import BUSSTOPS_FILE, CONFIG, PROFILES, route_file
++from world.bridge import World
++from world.weather import default_history
++
++HERE = vehicle_mix.HERE
++
++
++# Test fixtures below are tiny made-up inputs, not data.
++
++def test_weather_typical_day_is_median_per_hour():
++    reply = {"hourly": {"time": ["2024-01-01T05:00", "2024-01-02T05:00", "2024-01-03T05:00"],
++                        "precipitation": [0.0, 4.0, 2.0]}}
++    profile = real_weather.derive(reply)
++    assert profile["rain_mm_h"]["5"] == 2.0
++    assert profile["wet_share"]["5"] == pytest.approx(0.667, abs=1e-3)
++    assert profile["provenance"] == "REAL"
++
++
++def test_committed_weather_is_default_history():
++    history = default_history()
++    assert sorted(history) == list(range(24))
++    saved = json.loads((HERE / "weather_typical_day.json").read_text())
++    assert saved["hours_total"] == 3 * 365 * 24 + 24  # 2023-2025, one leap year
++
++
++def test_class_mapping_covers_every_uvh26_class_and_shares_sum_to_one():
++    saved = json.loads((HERE / "uvh26_vehicle_mix.json").read_text())
++    assert set(saved["class_counts"]) == set(vehicle_mix.MAPPING)
++    assert sum(saved["shares"].values()) == pytest.approx(1.0, abs=1e-3)
++    assert saved["shares"] == vehicle_mix.shares(Counter(saved["class_counts"]))
++
++
++def test_config_mix_is_the_uvh26_shares():
++    saved = json.loads((HERE / "uvh26_vehicle_mix.json").read_text())
++    assert CONFIG["demand"]["mix"] == saved["shares"]
++
++
++def test_gtfs_extract_keeps_weekday_trips_with_two_corridor_stops(tmp_path):
++    def write(name, header, rows):
++        with open(tmp_path / name, "w", newline="") as handle:
++            csv.writer(handle).writerows([header, *rows])
++
++    west, south, east, north = CONFIG["area"]["bbox"]
++    inside, outside = (south + 0.005, west + 0.005), (south - 1, west - 1)
++    write("stops.txt", ["stop_id", "stop_name", "stop_lat", "stop_lon"],
++          [["a", "A", inside[0], inside[1]], ["b", "B", inside[0] + 0.001, inside[1]], ["x", "X", *outside]])
++    write("routes.txt", ["route_id", "route_short_name"], [["r1", "500"]])
++    write("calendar.txt", ["service_id", "monday"], [["wk", "1"], ["sun", "0"]])
++    write("trips.txt", ["route_id", "service_id", "trip_id", "direction_id"],
++          [["r1", "wk", "t1", "0"], ["r1", "sun", "t2", "0"], ["r1", "wk", "t3", "0"]])
++    write("stop_times.txt", ["trip_id", "arrival_time", "stop_id", "stop_sequence"],
++          [["t1", "09:00:00", "x", 1], ["t1", "09:10:00", "a", 2], ["t1", "09:12:30", "b", 3],
++           ["t2", "10:00:00", "a", 1], ["t2", "10:02:00", "b", 2],
++           ["t3", "11:00:00", "a", 1]])  # one corridor stop only
++    result = bmtc.extract(tmp_path, CONFIG["area"]["bbox"])
++    assert [(p["route"], p["stops"], p["departures"], p["offsets_s"]) for p in result["patterns"]] == [
++        ("500", ["a", "b"], [9 * 3600 + 600], [0, 150])]
++
++
++def test_bus_flows_in_route_files_and_stops_in_net():
++    for name in PROFILES:
++        text = gzip.open(route_file(name), "rt").read()
++        assert text.count('<vehicle id="bmtc_') > 100 and "busStop=" in text
++    assert BUSSTOPS_FILE.read_text().count("<busStop ") > 5
++
++
++def test_300s_offpeak_has_every_class_and_buses_dwelling_at_stops():
++    world = World(publish=lambda message: None)
++    world.start(seed=2, scenario="offpeak")
++    vehicles = world.conn.vehicle
++    seen, ids, at_stop = Counter(), set(), set()
++    for _ in range(300):
++        world.step()
++        for vehicle in vehicles.getIDList():
++            if vehicle not in ids:
++                ids.add(vehicle)
++                seen["bmtc" if vehicle.startswith("bmtc_") else vehicles.getVehicleClass(vehicle)] += 1
++            if vehicle.startswith("bmtc_") and vehicles.getStopState(vehicle) & 16:
++                at_stop.add(vehicle)
++    for vclass in ("motorcycle", "taxi", "passenger", "truck", "bmtc"):
++        assert seen[vclass] > 0, seen
++    assert at_stop, "no scheduled bus stopped at a bus stop"
+diff --git a/tests/a/test_weather_context.py b/tests/a/test_weather_context.py
+index fca9297..92c0760 100644
+--- a/tests/a/test_weather_context.py
++++ b/tests/a/test_weather_context.py
+@@ -112,7 +112,8 @@ def test_weather_published_on_change_and_every_60s(rig):
+     sent = r.of("obs.weather")
+     assert [(m.ts_sim, m.rain_mm_h, m.condition) for m in sent] == [
+         (BEGIN + 1, 0, "clear"), (BEGIN + 61, 0, "clear"), (BEGIN + 71, 30, "heavy_rain")]
+-    assert all(m.provenance == "SYNTHETIC" for m in sent)
++    # default rain is the real typical day (REAL); an injected rain event is SYNTHETIC
++    assert [m.provenance for m in sent] == ["REAL", "REAL", "SYNTHETIC"]
+     assert sent[-1].visibility_m < sent[0].visibility_m
+     assert ObsWeather.model_validate_json(sent[-1].model_dump_json()) == sent[-1]
+ 
 diff --git a/world/build_network.py b/world/build_network.py
 index 3c11af7..a68329f 100644
 --- a/world/build_network.py
@@ -27773,7 +27964,7 @@ index f1eb88b..7511d11 100644
          "--device.ssm.probability", "1",
          "--device.ssm.measures", "TTC PET",
 diff --git a/world/weather.py b/world/weather.py
-index deb032d..603c798 100644
+index deb032d..2dbcec1 100644
 --- a/world/weather.py
 +++ b/world/weather.py
 @@ -7,6 +7,8 @@ from world.messages import ObsWeather
@@ -27810,3 +28001,17 @@ index deb032d..603c798 100644
          self._now = 0.0
          self._sent = None  # (ts_sim, rain, provenance) last published
          self._dry = {}  # vehicle id -> its own driving values
+@@ -134,10 +145,10 @@ class Weather:
+                 decel *= effect["decel"]
+                 tau *= effect["tau"]
+                 gap *= effect["min_gap"]
++            vehicles.setDecel(vehicle, decel)  # first: the first type setter gives the vehicle its own copy of the
++            vehicles.setTau(vehicle, tau)      # type, and that copy resets the speed factor of a vehicle that
++            vehicles.setMinGap(vehicle, gap)   # still shares its type (the scheduled buses)
+             vehicles.setSpeedFactor(vehicle, speed_factor)
+-            vehicles.setDecel(vehicle, decel)
+-            vehicles.setTau(vehicle, tau)
+-            vehicles.setMinGap(vehicle, gap)
+             if name == "clear":
+                 del self._applied[vehicle]
+             else:
