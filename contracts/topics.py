@@ -30,13 +30,13 @@ TOPICS: dict[str, Topic] = {
     "risk.score": Topic(("brains.*",), "state"),
     "intervention.proposal": Topic(("brains.*", "coordinator*")),
     "intervention.plan": Topic(("coordinator*",)),
-    "eval.result": Topic(("brains.*",)),
+    "eval.result": Topic(A + ("brains.*",)),  # A7 evaluator; brains.* for B's FakeEvaluator
     "decision.choice": Topic(("brains.*",)),
     "decision.guarded": Topic(("guard",)),
     "operator.response": Topic(("api", "bot")),
     "exec.command": Topic(("guard",)),
     "exec.result": Topic(A),
-    "outcome.measure": Topic(B),
+    "outcome.measure": Topic(A),
     "system.mode": Topic(("api",)),
     "system.health": Topic(("*",), "state"),
 }

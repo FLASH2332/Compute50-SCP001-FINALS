@@ -156,7 +156,7 @@ def s02(scn="S02", llm_down=False):
     for a, by in ((vms, "auto"), (retime, "auto")):
         f.command(a, by)
         f.result(a)
-    f.emit("outcome.measure", "brains.outcome", 300.0, decision_id=f"dec-{scn}-1",
+    f.emit("outcome.measure", "world", 300.0, decision_id=f"dec-{scn}-1",
            before={"mean_speed_mps": 1.1, "queue_veh": 14}, after={"mean_speed_mps": 6.4, "queue_veh": 5},
            predicted={"mean_speed_mps": 5.8, "queue_veh": 6}, verdict="improved")
     return f.text()
