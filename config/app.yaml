@@ -1,6 +1,6 @@
 # Person C.
 api: {host: 127.0.0.1, port: 8000}
-paths: {log_dir: data/logs, trace_db: data/trace.sqlite, llm_cache: data/llm_cache, fixtures: fixtures}
+paths: {log_dir: data/logs, trace_db: data/trace.sqlite, playbook_db: data/playbook.sqlite, llm_cache: data/llm_cache, fixtures: fixtures}
 stale_after_sim_s: 15
 coordinator:
   window_sim_s: 5
@@ -29,3 +29,16 @@ reports:
     "सिल्क बोर्ड": "1411121774#3"
     "madiwala": "239438610#8"
 bot: {token_env: TELEGRAM_BOT_TOKEN, poll_s: 2}
+demo:                                 # C11 storyboard, team plan's 5-minute script; scenario null = no fixture
+  steps:
+    - {id: pitch, title: "Problem and one-line pitch", scenario: null, speaker: C, note: "No screen action."}
+    - {id: calm, title: "Calm corridor, sources, provenance tags", scenario: S01, speaker: A, note: "Needs A's real world (no fixture)."}
+    - {id: crash, title: "Crash, two-source confirmation", scenario: S02, speaker: A, note: "Card appears ~35 s in; approve it."}
+    - {id: school, title: "Proposals, school-zone rejection", scenario: S07, speaker: B, note: "Decision card shows R08 on the school route."}
+    - {id: ambulance, title: "Ambulance, one-click corridor, decision card", scenario: S05, speaker: C, note: "30 s fast-track card."}
+    - {id: rain, title: "Rain changes the plan", scenario: S09, speaker: B, note: "Needs A's real world (no fixture)."}
+    - {id: fake_report, title: "Fake report refused", scenario: S03, speaker: B, note: "Stays SUSPECTED, no action."}
+    - {id: illegal, title: "Illegal proposal blocked", scenario: S15, speaker: B, note: "Guard blocks R01 and R09."}
+    - {id: combined, title: "Crash + rain + ambulance + school: LLM vs rules", scenario: S23, speaker: C, note: "Run with --llm=cache."}
+    - {id: learning, title: "Learning curve; with/without scoreboard", scenario: null, speaker: A, note: "Open the Learning tab."}
+    - {id: limits, title: "Limits and next steps", scenario: null, speaker: C, note: "Do-not-claim list in docs/demo/script.md."}

@@ -232,3 +232,4 @@ ui/dist/
 
 .claude/worktrees/
 data/trace.sqlite-*
+data/playbook.sqlite*
