@@ -94,6 +94,10 @@ hotspots:
   congested_los: [E, F]
   weights: {incidents: 0.5, conflicts: 0.3, congestion: 0.2}
 
+# What-if sandbox (world/whatif.py): an operator can wait longer than the control loop.
+whatif:
+  timeout_s: 30
+
 # Rain effects are demo assumptions, applied as multipliers to each driver.
 weather:
   publish_every_s: 60

@@ -7,6 +7,8 @@ programs made at runtime, lane-change modes, active executor actions and the wea
 Call `evaluate` and `evaluate_plan` from the thread that steps the live world: the live state
 is captured before the first `await`. Waiting for workers never blocks that thread, and a
 failure is returned as a status, never raised.
+
+`background=True` (the what-if sandbox) plays one copy at a time and gives way to live requests.
 """
 
 import asyncio
@@ -55,6 +57,7 @@ class _Pool:
         self._size = size
         self._context = multiprocessing.get_context("spawn")
         self._idle = []  # (process, connection)
+        self._ready = []  # taken, then handed back unused
 
     def fill(self):
         self._idle = [(p, c) for p, c in self._idle if p.is_alive()]
@@ -68,6 +71,8 @@ class _Pool:
     async def take(self):
         """A worker that has said it is ready."""
         while True:
+            if self._ready:
+                return self._ready.pop()
             self.fill()
             for worker in list(self._idle):
                 process, conn = worker
@@ -83,11 +88,14 @@ class _Pool:
                 process.terminate()
             await asyncio.sleep(POLL_S)
 
+    def give_back(self, worker):
+        self._ready.append(worker)
+
     def close(self):
-        for process, conn in self._idle:
+        for process, conn in self._idle + self._ready:
             process.terminate()
             conn.close()
-        self._idle = []
+        self._idle, self._ready = [], []
 
 
 class Evaluator:
@@ -99,6 +107,7 @@ class Evaluator:
         self._pool = None
         self._world = None
         self._loop = self._slots = None
+        self._live = 0  # live requests being played
         self._folder = tempfile.TemporaryDirectory()
         self._saved = 0
         self._changed = set()
@@ -128,13 +137,13 @@ class Evaluator:
         self._publish(result)
         return result
 
-    async def evaluate_plan(self, plan_id, options, horizon_s=None, timeout_s=None):
+    async def evaluate_plan(self, plan_id, options, horizon_s=None, timeout_s=None, background=False):
         """Play every option and do-nothing (first in the list) forward from the same live state."""
         horizon_s, timeout_s = self._defaults(horizon_s, timeout_s)
         options = [_option({"option_id": DO_NOTHING, "actions": []})] + [
             o for o in map(_option, options) if o["option_id"] != DO_NOTHING
         ]
-        ts_sim, raws = await self._run(options, horizon_s, timeout_s)
+        ts_sim, raws = await self._run(options, horizon_s, timeout_s, background=background)
         baseline = raws[0]
         results = [
             self._result(plan_id, o, horizon_s, ts_sim, raw, _equity(o, raw, baseline))
@@ -222,7 +231,7 @@ class Evaluator:
 
     # Workers
 
-    async def _run(self, options, horizon_s, timeout_s, inspect=None):
+    async def _run(self, options, horizon_s, timeout_s, inspect=None, background=False):
         """Raw worker results for each option, all from one capture of the live state."""
         try:
             ts_sim = self._world.ts_sim if self._world else 0.0
@@ -230,9 +239,16 @@ class Evaluator:
         except Exception as error:
             return ts_sim, [_error(f"could not copy the live simulation: {error}") for _ in options]
         try:
-            raws = await asyncio.gather(*(
-                self._look(job, o, horizon_s, timeout_s, inspect or {}) for o in options
-            ))
+            if background:
+                raws = [await self._look_when_idle(job, o, horizon_s, timeout_s) for o in options]
+            else:
+                self._live += 1
+                try:
+                    raws = await asyncio.gather(*(
+                        self._look(job, o, horizon_s, timeout_s, inspect or {}) for o in options
+                    ))
+                finally:
+                    self._live -= 1
         finally:
             for file in files:
                 file.unlink(missing_ok=True)
@@ -242,24 +258,45 @@ class Evaluator:
         if "error" in option:
             return _error(option["error"])
         async with self._slot():
-            deadline = time.monotonic() + timeout_s
-            process = conn = None
-            try:
-                process, conn = await asyncio.wait_for(self._pool.take(), timeout_s)
-                conn.send((job, option["actions"], horizon_s, inspect))
-                while not conn.poll():
-                    if time.monotonic() >= deadline:
-                        return {"status": "timeout", "detail": f"over {timeout_s:g} s"}
-                    await asyncio.sleep(POLL_S)
-                return conn.recv()
-            except (asyncio.TimeoutError, TimeoutError):
-                return {"status": "timeout", "detail": f"no worker within {timeout_s:g} s"}
-            except Exception as error:
-                return _error(f"worker stopped: {type(error).__name__}: {error}")
-            finally:
-                if process is not None:
-                    process.terminate()  # done, or over budget
-                    conn.close()
+            return await self._play(job, option, horizon_s, timeout_s, inspect)
+
+    async def _look_when_idle(self, job, option, horizon_s, timeout_s):
+        """Play only while no live request is running; start again if one interrupts."""
+        if "error" in option:
+            return _error(option["error"])
+        raw = None
+        while raw is None:
+            while self._live:
+                await asyncio.sleep(POLL_S)
+            raw = await self._play(job, option, horizon_s, timeout_s, {}, give_way=True)
+        return raw
+
+    async def _play(self, job, option, horizon_s, timeout_s, inspect, give_way=False):
+        """Run one option in one worker. None: gave way to a live request."""
+        deadline = time.monotonic() + timeout_s
+        process = conn = None
+        try:
+            process, conn = await asyncio.wait_for(self._pool.take(), timeout_s)
+            if give_way and self._live:
+                self._pool.give_back((process, conn))
+                process = None
+                return None
+            conn.send((job, option["actions"], horizon_s, inspect))
+            while not conn.poll():
+                if give_way and self._live:
+                    return None
+                if time.monotonic() >= deadline:
+                    return {"status": "timeout", "detail": f"over {timeout_s:g} s"}
+                await asyncio.sleep(POLL_S)
+            return conn.recv()
+        except (asyncio.TimeoutError, TimeoutError):
+            return {"status": "timeout", "detail": f"no worker within {timeout_s:g} s"}
+        except Exception as error:
+            return _error(f"worker stopped: {type(error).__name__}: {error}")
+        finally:
+            if process is not None:
+                process.terminate()  # done, over budget, or giving way
+                conn.close()
 
     def _slot(self):
         """At most max_workers copies at once (one semaphore per event loop)."""

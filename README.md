@@ -172,3 +172,16 @@ uv run python -m data.hotspots data/recordings/am_peak_seed1.jsonl.gz hotspots.c
 ```
 
 Ranks segments from a JSONL message log by confirmed incidents, TTC conflicts and minutes at level of service E or F (weights in `config/world.yaml`). Each row carries the weakest provenance behind it; simulated history is not real crash history. Rejected incidents do not count.
+
+## What-if sandbox (X2)
+
+```python
+sandbox = WhatIf(evaluator, check)               # world.whatif
+result = await sandbox.try_actions([action])     # status ok / blocked / not_available
+```
+
+- `check(option)` is the Guard's rule check bound to a current snapshot. It must return, per action, `action_id`, `tier` and `checks[]` (`rule_id`, `passed`, `margin`, `detail`). **B needs to confirm this shape.**
+- A `BLOCKED` verdict means nothing is evaluated. A timeout, error or failed rule check gives `not_available`.
+- It cannot publish a command. The evaluator still publishes `eval.result`, with a `plan_id` starting `whatif-`; consumers should ignore those.
+- Live evaluations come first: the sandbox plays one copy at a time and restarts it if a live request interrupts.
+- "Send as proposal" and the panel are C's.
