@@ -89,6 +89,11 @@ benchmark:
   workers: 6
   max_green_s: 60
 
+# Hotspot report (data/hotspots.py). Demo weights.
+hotspots:
+  congested_los: [E, F]
+  weights: {incidents: 0.5, conflicts: 0.3, congestion: 0.2}
+
 # Rain effects are demo assumptions, applied as multipliers to each driver.
 weather:
   publish_every_s: 60

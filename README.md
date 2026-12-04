@@ -164,3 +164,11 @@ twin.attach(world, injector)        # before the world starts; publishes twin.kp
 ```
 
 The twin gets the same scenario, seed and events, and no commands. If two simulations are too slow, record one with `record_twin(scenario, seconds)` and pass it as `Twin(publish, series=...)`; it is then labelled "precomputed, same seed" and does not include events triggered by hand. A twin that fails stops and reports `degraded`; the live world carries on. `twin.kpi` is an addition to the contract.
+
+## Hotspot report (X5)
+
+```powershell
+uv run python -m data.hotspots data/recordings/am_peak_seed1.jsonl.gz hotspots.csv
+```
+
+Ranks segments from a JSONL message log by confirmed incidents, TTC conflicts and minutes at level of service E or F (weights in `config/world.yaml`). Each row carries the weakest provenance behind it; simulated history is not real crash history. Rejected incidents do not count.
