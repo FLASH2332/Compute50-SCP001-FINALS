@@ -217,3 +217,91 @@ def test_reset_replays_the_scenario(rig):
     assert r.injector.timeline == []
     r.run(40)
     assert r.injector.timeline == first
+
+
+# Advisories and reports
+
+def advisory_event(kind, **more):
+    return {"type": "advisory", "id": "adv1", "segment": CRASH_SEGMENT, "kind": kind, "text": "police", **more}
+
+
+def closed_lanes(r):
+    """Per passenger lane (lane 0 is the pavement)."""
+    return [tuple(rule[0]) == ("authority",) for rule in r.lane_rules(CRASH_SEGMENT)[1:]]
+
+
+@pytest.mark.parametrize("kind, extra, closed", [
+    ("closure", {}, [True, True, True]),
+    ("lane_closure", {}, [True, False, False]),
+    ("lane_closure", {"lanes": 2}, [True, True, False]),
+    ("roadworks", {}, [True, False, False]),
+    ("pothole", {}, [False, False, False]),
+    ("event", {}, [False, False, False]),
+])
+def test_advisory_closes_lanes_and_clear_reopens(rig, kind, extra, closed):
+    r = rig().load([]).run(5)
+    before = r.lane_rules(CRASH_SEGMENT)
+    r.injector.trigger(advisory_event(kind, **extra))
+    assert closed_lanes(r) == closed
+    r.injector.trigger({"type": "clear", "target": "adv1"})
+    assert r.lane_rules(CRASH_SEGMENT) == before
+
+
+def test_waterlogging_advisory_caps_speed_and_clear_restores(rig):
+    r = rig().load([]).run(5)
+    before = r.lane_rules(CRASH_SEGMENT)
+    r.injector.trigger(advisory_event("waterlogging", speed_kmh=9))
+    assert all(rule[2] == pytest.approx(2.5) for rule in r.lane_rules(CRASH_SEGMENT)[1:])
+    r.injector.trigger({"type": "clear", "target": "adv1"})
+    assert r.lane_rules(CRASH_SEGMENT) == before
+
+
+def test_advisory_reopens_when_its_duration_passes(rig):
+    r = rig().load([]).run(5)
+    before = r.lane_rules(CRASH_SEGMENT)
+    r.injector.trigger(advisory_event("closure", duration_s=10))
+    r.run(5)
+    assert all(closed_lanes(r))
+    r.run(7)
+    assert r.lane_rules(CRASH_SEGMENT) == before
+    r.injector.trigger({"type": "clear", "target": "adv1"})  # already over: harmless
+
+
+def test_advisory_with_a_start_in_the_future_activates_later(rig):
+    r = rig().load([]).run(5)
+    before = r.lane_rules(CRASH_SEGMENT)
+    r.injector.advise("later", "closure", CRASH_SEGMENT, r.world.ts_sim + 10)
+    assert r.lane_rules(CRASH_SEGMENT) == before
+    r.run(11)
+    assert all(closed_lanes(r))
+    r.injector.trigger({"type": "clear", "target": "later"})
+    assert r.lane_rules(CRASH_SEGMENT) == before
+
+
+@pytest.mark.parametrize("event", [
+    advisory_event("closure", segment="no-such-edge"),
+    advisory_event("bridge"),
+    {k: v for k, v in advisory_event("closure").items() if k != "text"},
+])
+def test_bad_advisory_is_refused_and_leaves_no_trace(rig, event):
+    r = rig().load([]).run(2)
+    before = r.lane_rules(CRASH_SEGMENT)
+    with pytest.raises(ValueError):
+        r.injector.trigger(event)
+    assert r.lane_rules(CRASH_SEGMENT) == before and r.injector.timeline == []
+
+
+def test_report_event_publishes_an_obs_report(rig):
+    r = rig().load([{"at": 3, "type": "report", "id": "rep1", "sender": "x", "text": "tree down"}]).run(5)
+    sent = [m for m in r.messages if m.type == "obs.report"]
+    assert [(m.report_id, m.raw_text, m.source, m.channel, m.provenance) for m in sent] == [
+        ("rep1", "tree down", "world", "scenario", "SYNTHETIC")]
+    assert len(sent[0].reporter_hash) == 64
+
+
+def test_scenarios_schedule_their_report_and_advisory():
+    assert [(e["at"], e["type"]) for e in load_scenario("S03")["events"]] == [(5, "report")]
+    s39 = load_scenario("S39")
+    assert (s39["seed"], s39["profile"]) == (1, "offpeak")
+    assert [(e["at"], e["type"]) for e in s39["events"]] == [(60, "advisory"), (600, "clear")]
+    assert s39["events"][0]["kind"] == "lane_closure"

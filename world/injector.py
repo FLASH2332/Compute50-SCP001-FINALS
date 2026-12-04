@@ -1,13 +1,21 @@
 """Scenario events: scripted from world/scenarios/*.yaml or triggered by hand."""
 
+import hashlib
+import logging
 from pathlib import Path
 
 import yaml
 from traci.exceptions import TraCIException
 
 from world.actions.base import lane_open, lanes
+from world.messages import ObsReport
 
+log = logging.getLogger("world.injector")
 SCENARIO_DIR = Path(__file__).resolve().parent / "scenarios"
+NO_END_S = 1e9
+# what an advisory kind does in SUMO: lanes closed (None = every passenger lane), speed cap, or nothing
+ADVISORY_KINDS = ("closure", "lane_closure", "roadworks", "waterlogging", "pothole", "event")
+LANES_CLOSED = {"closure": None, "lane_closure": 1, "roadworks": 1}
 
 
 def scenario_names():
@@ -24,9 +32,10 @@ class Injector:
     Anything wrong with an event raises ValueError before the simulation is touched.
     """
 
-    def __init__(self, world, sensors=None):
+    def __init__(self, world, sensors=None, publish=None):
         self._world = world
         self._sensors = sensors
+        self._publish = publish or getattr(world, "_publish", None)  # the world's own, for `report` events
         self._script = []
         self._listeners = []
         self._reset(world)
@@ -77,10 +86,54 @@ class Injector:
         self._undo = {}  # event id -> function that reverses it
         self._surges = []  # [id, route, vehicles left, interval, next time]
         self._spawned = {}
+        self._advisories = []  # [key, kind, segment, lanes, from_s, to_s, undo or None]
+
+    def advise(self, key, kind, segment, from_s, to_s=NO_END_S, lanes=None, speed_kmh=10):
+        """An advisory's effect on SUMO: from `from_s` until `to_s` (sim time) or until `clear` of `key`.
+
+        closure closes every passenger lane, lane_closure `lanes` (default 1), roadworks one;
+        waterlogging caps speed; pothole and event change nothing.
+        """
+        count = LANES_CLOSED.get(kind, 0)
+        if kind in ("lane_closure", "roadworks") and lanes is not None:
+            count = int(lanes)
+        if kind not in ADVISORY_KINDS:
+            raise ValueError(f"unknown advisory kind {kind!r}")
+        self._passenger_lanes(segment)  # an unknown segment is refused now, not at from_s
+        entry = [key, kind, segment, count, float(from_s), float(to_s), None, float(speed_kmh)]
+        self._advisories.append(entry)
+        self._undo[key] = lambda: self._end_advisory(entry)
+        self._tick_advisories()
+
+    def _end_advisory(self, entry):
+        if entry in self._advisories:
+            self._advisories.remove(entry)
+        if entry[6]:
+            entry[6]()
+            entry[6] = None
+
+    def _tick_advisories(self):
+        now = self._world.ts_sim
+        for entry in list(self._advisories):
+            key, kind, segment, count, from_s, to_s, undo, speed_kmh = entry
+            if now >= to_s:
+                self._end_advisory(entry)
+            elif undo is None and now >= from_s:
+                try:
+                    if kind in LANES_CLOSED:
+                        entry[6] = self._close_lanes(segment, count)
+                    elif kind == "waterlogging":
+                        entry[6] = self._slow_lanes(segment, speed_kmh)
+                    else:
+                        entry[6] = lambda: None
+                except (ValueError, TraCIException) as error:
+                    log.warning("advisory %s on %s has no effect on the simulation: %s", key, segment, error)
+                    entry[6] = lambda: None
 
     def _on_step(self, world):
         while self.pending and world.ts_sim - self._begin >= self.pending[0]["at"]:
             self.trigger(self.pending.pop(0))
+        self._tick_advisories()
         for surge in self._surges:
             event_id, route, left, interval, due = surge
             while left and world.ts_sim >= due:
@@ -109,6 +162,37 @@ class Injector:
         conn = self._world.conn
         conn.route.add(f"route-{vehicle}", route)
         conn.vehicle.add(vehicle, f"route-{vehicle}", typeID=type_id, departLane="best")
+
+    def _close_lanes(self, segment, count=None):
+        """Allow only `authority` on the first `count` open passenger lanes (all if None); returns the undo."""
+        conn = self._world.conn
+        closed = self._passenger_lanes(segment)
+        closed = closed if count is None else closed[:count]
+        before = [(x, conn.lane.getAllowed(x), conn.lane.getDisallowed(x)) for x in closed]
+        for lane in closed:
+            conn.lane.setAllowed(lane, ["authority"])
+
+        def reopen():
+            for lane, allowed, disallowed in before:
+                if allowed:
+                    conn.lane.setAllowed(lane, allowed)
+                else:
+                    conn.lane.setDisallowed(lane, disallowed)
+
+        return reopen
+
+    def _slow_lanes(self, segment, speed_kmh):
+        """Cap every passenger lane's speed; returns the undo."""
+        conn = self._world.conn
+        before = [(x, conn.lane.getMaxSpeed(x)) for x in self._passenger_lanes(segment)]
+        for lane, speed in before:
+            conn.lane.setMaxSpeed(lane, min(speed, float(speed_kmh) / 3.6))
+
+        def drain():
+            for lane, speed in before:
+                conn.lane.setMaxSpeed(lane, speed)
+
+        return drain
 
     def _stop_vehicles(self, event, count):
         """Park `count` vehicles side by side on a segment until the event is cleared."""
@@ -148,35 +232,28 @@ class Injector:
         self._stop_vehicles(event, 1)
 
     def _do_road_works(self, event):
-        conn = self._world.conn
-        event_id = event["id"]
-        closed = self._passenger_lanes(event["segment"])[: int(event.get("lanes", 1))]
-        before = [(x, conn.lane.getAllowed(x), conn.lane.getDisallowed(x)) for x in closed]
-        for lane in closed:
-            conn.lane.setAllowed(lane, ["authority"])
-
-        def reopen():
-            for lane, allowed, disallowed in before:
-                if allowed:
-                    conn.lane.setAllowed(lane, allowed)
-                else:
-                    conn.lane.setDisallowed(lane, disallowed)
-
-        self._undo[event_id] = reopen
+        self._undo[event["id"]] = self._close_lanes(event["segment"], int(event.get("lanes", 1)))
 
     def _do_waterlogging(self, event):
-        conn = self._world.conn
-        event_id = event["id"]
-        flooded = self._passenger_lanes(event["segment"])
-        before = [(x, conn.lane.getMaxSpeed(x)) for x in flooded]
-        for lane, speed in before:
-            conn.lane.setMaxSpeed(lane, min(speed, float(event.get("speed_kmh", 10)) / 3.6))
+        self._undo[event["id"]] = self._slow_lanes(event["segment"], event.get("speed_kmh", 10))
 
-        def drain():
-            for lane, speed in before:
-                conn.lane.setMaxSpeed(lane, speed)
+    def _do_advisory(self, event):
+        """A police or authority advisory from a scenario; the restriction itself is published by data.context."""
+        event["text"]  # required: the restriction quotes it
+        now = self._world.ts_sim
+        end = NO_END_S if "duration_s" not in event else now + float(event["duration_s"])
+        self.advise(event["id"], event["kind"], event["segment"], now, end,
+                    lanes=event.get("lanes"), speed_kmh=event.get("speed_kmh", 10))
 
-        self._undo[event_id] = drain
+    def _do_report(self, event):
+        """A citizen report from a scenario, as the console or the bot would publish it."""
+        if self._publish is None:
+            raise ValueError("this injector has no way to publish")
+        sender = event.get("sender", "scenario")
+        self._publish(ObsReport(
+            source="world", ts_sim=self._world.ts_sim, report_id=event["id"], raw_text=event["text"],
+            reporter_hash=hashlib.sha256(f"scenario:{sender}".encode()).hexdigest(), channel="scenario",
+            provenance="SYNTHETIC"))
 
     def _do_rain(self, event):
         """Recorded and announced only; A5 turns it into driving behaviour."""

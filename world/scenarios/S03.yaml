@@ -1,4 +1,5 @@
-# Fake report while sensors are normal (the report comes from C). `at` is seconds after the start.
+# Fake report while sensors are normal. `at` is seconds after the start; the text is fixtures/S03.jsonl's.
 seed: 2
 profile: offpeak
-events: []
+events:
+  - {at: 5, type: report, id: rep-S03-1, sender: S03-fake, text: "bridge collapsed near Sarjapura Road"}

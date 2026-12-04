@@ -25,7 +25,7 @@ TOPICS: dict[str, Topic] = {
     "context.road": Topic(A),
     "context.restriction": Topic(A),
     "twin.kpi": Topic(A, "state"),
-    "obs.report": Topic(C),
+    "obs.report": Topic(C + ("world",)),  # scenario reports
     "obs.parsed_report": Topic(C),
     "obs.advisory": Topic(C),
     "event.incident": Topic(A + ("brains.*",)),

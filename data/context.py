@@ -2,11 +2,13 @@
 
 import csv
 import json
+import logging
 from pathlib import Path
 
 from world.messages import ContextRestriction, ContextRoad, RoadContext, SystemHealth
 from world.network import CONFIG, FEATURES_FILE, load_network_info
 
+log = logging.getLogger("data.context")
 DATA = Path(__file__).resolve().parent
 SETTINGS = CONFIG["context"]
 _EVENT_KINDS = {"road_works": "roadworks", "waterlogging": "waterlogging"}
@@ -35,6 +37,7 @@ class Context:
                         for r in _rows(events_file)]
         self._now = 0.0
         self._restrictions = []
+        self._injector = injector
         if injector:
             injector.on_event(self._on_event)
 
@@ -82,8 +85,13 @@ class Context:
                 detail=f"advisory for unknown segment {message.segment_id!r} dropped",
             ))
             return
+        if self._injector:  # closes lanes or caps speed in SUMO for the kinds that do
+            try:
+                self._injector.advise(message.msg_id, message.kind, message.segment_id, message.from_s, message.to_s)
+            except ValueError as why:
+                log.warning("advisory %s: %s", message.msg_id, why)
         self._add(Restriction(message.segment_id, message.kind, message.from_s, message.to_s,
-                              message.source_text, message.provenance))
+                              message.source_text, message.provenance, key=message.msg_id))
 
     def _start(self, world):
         self._now = world.ts_sim
@@ -105,6 +113,10 @@ class Context:
         if event["type"] in _EVENT_KINDS:
             self._add(Restriction(event["segment"], _EVENT_KINDS[event["type"]], ts_sim, 1e9,
                                   f"scenario:{event['id']}", key=event["id"]))
+        elif event["type"] == "advisory":
+            end = ts_sim + float(event["duration_s"]) if "duration_s" in event else 1e9
+            self._add(Restriction(event["segment"], event["kind"], ts_sim, end, event["text"],
+                                  key=event["id"]))
         elif event["type"] == "clear":
             for restriction in self._restrictions:
                 if restriction.key == event["target"]:
