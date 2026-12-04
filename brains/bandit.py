@@ -49,6 +49,7 @@ class ContextualBandit:
         blocked_ids: set[str] | None = None,
         auto_ids: set[str] | None = None,
         acting_alone: bool = False,
+        arm_of: dict[str, str] | None = None,
     ) -> str | None:
         """Select only among non-blocked, scored options within 10% of best (and AUTO if acting alone)."""
         blocked = blocked_ids or set()
@@ -68,7 +69,9 @@ class ContextualBandit:
         best_arm: str | None = None
         best_sample = -1.0
         for opt in near_best:
-            arm = ctx_arms.setdefault(opt.option_id, BetaArm())
+            # Option ids change every plan; learn per stable arm (what the option does).
+            arm_key = (arm_of or {}).get(opt.option_id, opt.option_id)
+            arm = ctx_arms.setdefault(arm_key, BetaArm())
             sample = self._rng.betavariate(arm.alpha, arm.beta)
             if sample > best_sample:
                 best_sample = sample

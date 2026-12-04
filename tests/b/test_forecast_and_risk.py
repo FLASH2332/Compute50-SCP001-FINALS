@@ -70,7 +70,7 @@ def test_report_includes_both_baselines() -> None:
     assert report.persistence.rmse >= 0.0
     assert report.historical_avg.mae >= 0.0
     assert report.historical_avg.rmse >= 0.0
-    assert report.selected_model_id in ("gbr", "persistence")
+    assert report.selected_model_id in ("gbr", "persistence", "historical_avg")
 
 
 # --- B4: Safety-Risk Scorer ---

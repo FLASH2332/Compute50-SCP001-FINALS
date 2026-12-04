@@ -13,8 +13,8 @@ from contracts.messages import (
     EvalResult,
     InterventionPlan,
     ProposalOption,
-    Provenance,
     Tier,
+    weakest_provenance,
 )
 from guard.guard import SafetyGuard
 from brains.bandit import ContextualBandit
@@ -29,6 +29,15 @@ class ChooseResult:
     blocked_options: list[BlockedOptionRecord] = field(default_factory=list)
     all_options_blocked: bool = False
     operator_alert: str | None = None
+    # Set when a real option was chosen, so outcome.measure can teach the bandit.
+    bandit_context: str | None = None
+    bandit_arm: str | None = None
+
+
+def arm_signature(option: ProposalOption) -> str:
+    """Stable bandit arm for an option: the sorted kinds of what it does."""
+    kinds = sorted(a.kind.value for a in option.actions)
+    return "+".join(kinds) if kinds else option.option_id
 
 
 class Chooser:
@@ -93,6 +102,7 @@ class Chooser:
                     plan.plan_id, opt, horizon_s, eval_timeout_s
                 )
 
+        arm_by_option = {o.option_id: arm_signature(o) for o in plan.options}
         sc = self.scorecard.evaluate_scores(eval_map, blocked_rules, do_nothing_id="do_nothing")
 
         non_dn_candidates = [s for s in sc.scores if s.option_id != "do_nothing"]
@@ -109,18 +119,13 @@ class Chooser:
             ):
                 chosen_id = best.option_id
                 if self.bandit is not None:
-                    inc = snapshot.incidents.get(plan.incident_id)
-                    inc_kind = inc.kind.value if inc else "crash"
-                    hour = int(snapshot.sim_time_of_day_hhmm.split(":")[0])
-                    is_rain = (
-                        snapshot.weather is not None and snapshot.weather.rain_mm_h > 0.0
-                    )
-                    ctx_key = ContextualBandit.context_key(inc_kind, hour, is_rain)
+                    ctx_key = self._bandit_context(plan, snapshot)
                     non_dn_scores = [s for s in sc.scores if s.option_id != "do_nothing"]
                     picked = self.bandit.select_among_near_best(
                         ctx_key,
                         non_dn_scores,
                         blocked_ids=set(blocked_rules.keys()),
+                        arm_of=arm_by_option,
                     )
                     if picked and eval_map.get(picked) and eval_map[picked].status == "ok":
                         chosen_id = picked
@@ -134,7 +139,10 @@ class Chooser:
             ts_sim=snapshot.taken_at_sim,
             ts_wall=time.time(),
             correlation_id=plan.correlation_id,
-            provenance=Provenance.SIM,
+            # Scores come from the evaluator: FakeEvaluator output is SYNTHETIC, twin is SIM.
+            provenance=weakest_provenance(
+                plan.provenance, *(e.provenance for e in eval_map.values())
+            ),
             plan_id=plan.plan_id,
             chosen_option_id=chosen_id,
             scores=sc.scores,
@@ -155,10 +163,26 @@ class Chooser:
             )
             alert = f"All proposed options blocked by Guard ({failed_summary})"
 
+        bandit_ctx: str | None = None
+        bandit_arm: str | None = None
+        if chosen_id != "do_nothing":
+            bandit_ctx = self._bandit_context(plan, snapshot)
+            bandit_arm = arm_by_option.get(chosen_id, chosen_id)
+
         return ChooseResult(
             choice=choice,
             guarded=guarded,
             blocked_options=sc.blocked_options,
             all_options_blocked=all_blocked,
             operator_alert=alert,
+            bandit_context=bandit_ctx,
+            bandit_arm=bandit_arm,
         )
+
+    @staticmethod
+    def _bandit_context(plan: InterventionPlan, snapshot: Snapshot) -> str:
+        inc = snapshot.incidents.get(plan.incident_id)
+        inc_kind = inc.kind.value if inc else "crash"
+        hour = int(snapshot.sim_time_of_day_hhmm.split(":")[0])
+        is_rain = snapshot.weather is not None and snapshot.weather.rain_mm_h > 0.0
+        return ContextualBandit.context_key(inc_kind, hour, is_rain)

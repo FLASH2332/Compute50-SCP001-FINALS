@@ -71,6 +71,38 @@ class SpeedForecaster:
         now_sim: float,
         correlation_id: str,
     ) -> tuple[PredictForecast, JamAlert | None]:
+        """Forecast and update the 2-consecutive-crossings jam alert for this horizon."""
+        msg = self.predict_only(feat, horizon_s, now_sim, correlation_id)
+        free = max(1.0, feat.free_speed_mps)
+        pred = msg.speed
+
+        # Two consecutive forecasts crossing below jam threshold -> early alert
+        key = (feat.segment_id, int(horizon_s))
+        if pred < self.jam_speed_ratio * free:
+            self._jam_streak[key] = self._jam_streak.get(key, 0) + 1
+        else:
+            self._jam_streak[key] = 0
+
+        alert: JamAlert | None = None
+        if self._jam_streak[key] >= 2:
+            mins = int(horizon_s // 60)
+            alert = JamAlert(
+                segment_id=feat.segment_id,
+                horizon_s=int(horizon_s),
+                predicted_speed=round(pred, 2),
+                message=f"{feat.segment_id} will jam in about {mins} min",
+            )
+
+        return msg, alert
+
+    def predict_only(
+        self,
+        feat: ForecastFeatures,
+        horizon_s: Literal[300, 600, 900],
+        now_sim: float,
+        correlation_id: str,
+    ) -> PredictForecast:
+        """Forecast without touching the jam-alert streak."""
         free = max(1.0, feat.free_speed_mps)
         # Missing lags fall back to persistence
         has_all_lags = (
@@ -126,22 +158,4 @@ class SpeedForecaster:
             high=round(high, 3),
             model_id=model_id,
         )
-
-        # Two consecutive forecasts crossing below jam threshold -> early alert
-        key = (feat.segment_id, int(horizon_s))
-        if pred < self.jam_speed_ratio * free:
-            self._jam_streak[key] = self._jam_streak.get(key, 0) + 1
-        else:
-            self._jam_streak[key] = 0
-
-        alert: JamAlert | None = None
-        if self._jam_streak[key] >= 2:
-            mins = int(horizon_s // 60)
-            alert = JamAlert(
-                segment_id=feat.segment_id,
-                horizon_s=int(horizon_s),
-                predicted_speed=round(pred, 2),
-                message=f"{feat.segment_id} will jam in about {mins} min",
-            )
-
-        return msg, alert
+        return msg

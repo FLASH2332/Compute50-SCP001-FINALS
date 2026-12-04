@@ -8,7 +8,6 @@ from pathlib import Path
 from typing import Any, Literal
 from uuid import uuid4
 
-import numpy as np
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
@@ -28,7 +27,8 @@ from brains.replanner import Replanner
 from brains.risk import RiskInputs, SafetyRiskScorer
 from brains.routing import RoadEdge, RoutingAgent
 from brains.signal import NeighbourSummary, SignalAgent
-from brains.train_forecast import train_and_benchmark
+from brains.silkboard_graph import load_silkboard_graph
+from brains.train_forecast import fit_forecaster_from_recording
 from contracts.fakes import FakeEvaluator
 from contracts.interfaces import Snapshot
 from contracts.messages import (
@@ -106,14 +106,10 @@ class DecisionsEngine:
         self.bandit = ContextualBandit(seed=42)
         self.info_agent = InfoAgent()
 
-        # Train real GBR forecaster on synthetic corridor data
-        rng = np.random.default_rng(42)
-        X = rng.uniform(4.0, 13.5, size=(120, 7))
-        y = 0.65 * X[:, 0] + 0.2 * X[:, 3] + 0.15 * X[:, 6] - 0.05 * X[:, 5]
-        model, report = train_and_benchmark(X[:90], y[:90], X[90:], y[90:], horizon_s=600)
+        # B3: train on Person A's recorded Silk Board AM peak (SIM data), held-out by time.
+        # Persistence stays wherever nothing beats it; the report says which won.
         self.forecaster = SpeedForecaster()
-        self.forecaster.set_model(600, model, report.selected_model_id)
-        self.forecast_report = report
+        self.forecast_report = self._train_forecaster_on_recording()
 
         self.edges = [
             RoadEdge("seg-1", "J1", "J2"),
@@ -145,6 +141,35 @@ class DecisionsEngine:
         self.recovery_info: dict[str, Any] | None = None
         self.learning_curve: list[dict[str, object]] = []
         self.trace_log: list[dict[str, Any]] = []
+
+    def _train_forecaster_on_recording(self) -> dict[str, Any]:
+        root = Path(__file__).resolve().parent.parent
+        rec = root / "data" / "recordings" / "am_peak_seed1.jsonl.gz"
+        net = root / "data" / "recordings" / "net_info.json.gz"
+        if not rec.exists() or not net.exists():
+            return {"horizon_s": 600, "selected": "persistence", "gbr_rmse": None,
+                    "persistence_rmse": None, "historical_rmse": None, "provenance": "SIM",
+                    "note": "Person A recording missing: persistence used, not benchmarked"}
+        net_info = load_person_a_net_info(net)
+        upstream = load_silkboard_graph().upstream_map
+        results = fit_forecaster_from_recording(
+            self.forecaster, rec, net_info, SpeedProfileStore.from_person_a_default(), upstream
+        )
+        _model, report, note = results[600]
+        if report is None:
+            return {"horizon_s": 600, "selected": "persistence", "gbr_rmse": None,
+                    "persistence_rmse": None, "historical_rmse": None, "provenance": "SIM",
+                    "note": note}
+        return {
+            "horizon_s": 600,
+            "selected": report.selected_model_id,
+            "gbr_rmse": report.gbr.rmse,
+            "persistence_rmse": report.persistence.rmse,
+            "historical_rmse": report.historical_avg.rmse,
+            "provenance": "SIM",
+            "note": note,
+            "all_horizons": [n for (_m, _r, n) in results.values()],
+        }
 
     def _build_initial_snapshot(self) -> Snapshot:
         segs = {
@@ -659,11 +684,7 @@ class DecisionsEngine:
             "forecasts": self.forecasts,
             "last_scorecard": self.last_scorecard,
             "silkboard_summary": self.silkboard_summary,
-            "forecast_report": {
-                "selected": self.forecast_report.selected_model_id,
-                "gbr_rmse": self.forecast_report.gbr.rmse,
-                "persistence_rmse": self.forecast_report.persistence.rmse,
-            },
+            "forecast_report": self.forecast_report,
             "recovery": self.recovery_info,
             "learning_curve": self.learning_curve,
             "trace_log": list(reversed(self.trace_log[-20:])),

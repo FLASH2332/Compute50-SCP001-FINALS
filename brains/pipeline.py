@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import math
+import time
 from dataclasses import dataclass, field
+from uuid import uuid4
 
 from contracts.interfaces import Evaluator, Snapshot
 from contracts.messages import (
@@ -10,6 +13,7 @@ from contracts.messages import (
     Envelope,
     EventIncident,
     ExecCommand,
+    IncidentStatus,
     ExecResult,
     InterventionPlan,
     InterventionProposal,
@@ -20,13 +24,16 @@ from contracts.messages import (
     ObsWeather,
     OperatorResponse,
     OutcomeMeasure,
+    PredictForecast,
+    Provenance,
     RiskScore,
     RoadState,
     SafetyConflicts,
+    SystemHealth,
     SystemMode,
     TwinKpi,
 )
-from guard.guard import AuthorizationResult, SafetyGuard
+from guard.guard import AuthorizationResult, SafetyGuard, TimeoutResult
 from guard.mode import ManualModeManager
 from brains.bandit import ContextualBandit
 from brains.chooser import ChooseResult, Chooser
@@ -41,7 +48,8 @@ from brains.profiles import SpeedProfileStore
 from brains.replanner import ReplanDecision, Replanner
 from brains.risk import RiskInputs, SafetyRiskScorer
 from brains.routing import RoadEdge, RoutingAgent
-from brains.signal import SignalAgent
+from brains.signal import NeighbourSummary, SignalAgent
+from brains.train_forecast import fit_forecaster_from_recording, neighbour_speed
 
 
 @dataclass
@@ -50,7 +58,9 @@ class TickOutputs:
     risks: list[RiskScore] = field(default_factory=list)
     risk_alerts: list[str] = field(default_factory=list)
     jam_alerts: list[JamAlert] = field(default_factory=list)
+    forecasts: list[PredictForecast] = field(default_factory=list)
     proposals: list[InterventionProposal] = field(default_factory=list)
+    health: list[SystemHealth] = field(default_factory=list)
     replan: ReplanDecision | None = None
     decisions: list[ChooseResult] = field(default_factory=list)
     auto_commands: list[ExecCommand] = field(default_factory=list)
@@ -92,6 +102,9 @@ class DecisionPipeline:
         self.guard = guard or SafetyGuard()
         self.mode_mgr = mode_mgr or ManualModeManager()
         self.bandit = bandit or ContextualBandit(seed=42)
+        # decision_id -> (bandit context, arm) so outcome.measure can update the bandit.
+        self._bandit_arms: dict[str, tuple[str, str]] = {}
+        self.bandit_updates = 0
         self.chooser = Chooser(
             guard=self.guard,
             evaluator=evaluator,
@@ -101,9 +114,12 @@ class DecisionPipeline:
         self.replanner = Replanner(self.cfg)
         self.info_agent = InfoAgent()
         self.edges = edges or []
+        self.edge_by_id: dict[str, RoadEdge] = {e.segment_id: e for e in self.edges}
+        self.upstream_map = upstream_map or {}
+        self.segment_to_junction = segment_to_junction or {}
         self.routing_agent = RoutingAgent(self.edges)
         self.emergency_agent = EmergencyAgent(
-            self.edges, segment_to_junction=segment_to_junction or {}
+            self.edges, segment_to_junction=self.segment_to_junction
         )
         self.signal_agents: dict[str, SignalAgent] = {}
 
@@ -114,6 +130,14 @@ class DecisionPipeline:
         self._speed_history: dict[str, list[float]] = {}
         self._active_route_segments: set[str] = set()
         self.latest_twin_kpi: TwinKpi | None = None
+        # B3 output: one predict.forecast per segment and horizon every `forecast_every_s`
+        self.forecast_every_s = 60.0
+        self.forecast_horizons: tuple[int, ...] = (300, 600, 900)
+        self._last_forecast_at: dict[str, float] = {}
+        self._forecast_speeds: dict[str, float] = {}  # latest 600 s forecast, used by routing
+        # B5: incidents that already got their proposals (once per CONFIRMED incident)
+        self._proposed_incidents: set[str] = set()
+        self.last_agent_health: list[SystemHealth] = []
 
     def process_message(self, msg: Envelope) -> TickOutputs:
         """Ingest one typed message and return all reactive Person B outputs."""
@@ -162,6 +186,12 @@ class DecisionPipeline:
             rep = self.replanner.on_emergency(msg)
             if rep.should_replan:
                 out.replan = rep
+                snap = self.context.snapshot(now_sim=msg.ts_sim)
+                prop = self._safe_agent_call(
+                    "emergency", out, msg.ts_sim, self._propose_corridor, msg, snap
+                )
+                if prop is not None:
+                    out.proposals.append(prop)
             return out
 
         if isinstance(msg, ExecResult):
@@ -171,6 +201,9 @@ class DecisionPipeline:
             return out
 
         if isinstance(msg, OutcomeMeasure):
+            arm = self._bandit_arms.get(msg.decision_id)
+            if arm is not None and self.bandit.update(arm[0], arm[1], msg):
+                self.bandit_updates += 1  # confounded outcomes are ignored by the bandit
             rep = self.replanner.on_outcome(msg, msg.ts_sim)
             if rep.should_replan or rep.revert_actions or rep.escalate:
                 out.replan = rep
@@ -187,6 +220,7 @@ class DecisionPipeline:
         if isinstance(msg, RoadState):
             snap = self.context.snapshot(now_sim=msg.ts_sim)
             hour = int(snap.sim_time_of_day_hhmm.split(":")[0])
+            speeds_now = {sid: st.speed_mps for sid, st in msg.segments.items()}
             for sid, seg_st in msg.segments.items():
                 # Skip stale RoadState entries (> 15 sim s old)
                 if (msg.ts_sim - seg_st.last_update) > self.cfg.stale_after_sim_s:
@@ -205,17 +239,27 @@ class DecisionPipeline:
                     current_speed=seg_st.speed_mps,
                     lag1_speed=hist[-2] if len(hist) >= 2 else None,
                     lag2_speed=hist[-3] if len(hist) >= 3 else None,
-                    neighbour_speed=seg_st.speed_mps,
+                    neighbour_speed=neighbour_speed(sid, speeds_now, self.upstream_map),
                     hour=hour,
                     rain_mm_h=snap.weather.rain_mm_h if snap.weather else 0.0,
                     hist_avg_speed=prof.mean_mps if prof else free * 0.8,
                     free_speed_mps=free,
                 )
-                _, jam_alert = self.forecaster.predict(
+                fc600, jam_alert = self.forecaster.predict(
                     feat, 600, msg.ts_sim, msg.correlation_id
                 )
+                self._forecast_speeds[sid] = fc600.speed
                 if jam_alert is not None:
                     out.jam_alerts.append(jam_alert)
+                last = self._last_forecast_at.get(sid)
+                if last is None or msg.ts_sim - last >= self.forecast_every_s:
+                    self._last_forecast_at[sid] = msg.ts_sim
+                    for h in self.forecast_horizons:
+                        out.forecasts.append(
+                            fc600
+                            if h == 600
+                            else self.forecaster.predict_only(feat, h, msg.ts_sim, msg.correlation_id)
+                        )
 
                 # Collect fresh multi-source evidence for fusion (B1)
                 extra_ev: list[EvidenceItem] = []
@@ -267,10 +311,152 @@ class DecisionPipeline:
                     rep_inc = self.replanner.on_incident(inc_ev)
                     if rep_inc.should_replan or rep_inc.revert_actions:
                         out.replan = rep_inc
+                    if (
+                        inc_ev.status == IncidentStatus.CONFIRMED
+                        and inc_ev.incident_id not in self._proposed_incidents
+                    ):
+                        self._proposed_incidents.add(inc_ev.incident_id)
+                        out.proposals.extend(
+                            self.propose_for_incident(inc_ev, self.context.snapshot())
+                        )
+                        out.health.extend(self.last_agent_health)
 
             return out
 
         return out
+
+    @classmethod
+    def for_silk_board(
+        cls, evaluator: Evaluator, net_info: NetInfo | None = None, **kwargs
+    ) -> "DecisionPipeline":
+        """Pipeline on Person A's real Silk Board graph: edges, upstream map and the
+        segment -> signalised-junction map (junctions taken from net_info when given)."""
+        from brains.silkboard_graph import load_silkboard_graph
+
+        controlled = {j.junction_id for j in net_info.junctions} if net_info else None
+        g = load_silkboard_graph(controlled_junction_ids=controlled)
+        pipe = cls(
+            evaluator=evaluator,
+            edges=g.edges,
+            upstream_map=g.upstream_map,
+            segment_to_junction=g.segment_to_junction,
+            **kwargs,
+        )
+        if net_info is not None:
+            pipe.process_message(net_info)
+        return pipe
+
+    def train_forecaster(self, recording_path, net_info) -> dict:
+        """B3: train on a Person A road.state recording; keeps persistence where nothing beats it.
+
+        Returns per horizon (model, report, note); the notes are the honest benchmark lines.
+        """
+        self.forecast_reports = fit_forecaster_from_recording(
+            self.forecaster, recording_path, net_info, self.profiles, self.upstream_map
+        )
+        return self.forecast_reports
+
+    # --- B5: agents propose when an incident is CONFIRMED (SUSPECTED gets nothing: S03) ---
+
+    def propose_for_incident(
+        self, incident: EventIncident, snap: Snapshot
+    ) -> list[InterventionProposal]:
+        """Ask the info, signal and routing agents for proposals; one failing agent never stops the rest."""
+        out = TickOutputs()
+        seg = incident.segment_id
+        corr = incident.correlation_id
+        now = snap.taken_at_sim
+        jid = self.segment_to_junction.get(seg)
+        proposals: list[InterventionProposal] = []
+
+        # Info agent: sign on the segment drivers come from (A: sign_id is the segment it stands on)
+        upstream = [u for u in self.upstream_map.get(seg, []) if u in snap.segments]
+        sign_id = upstream[0] if upstream else seg
+        info = self._safe_agent_call(
+            "info", out, now, self.info_agent.propose,
+            incident.incident_id, seg, sign_id, now, corr,
+        )
+        if info is not None:
+            proposals.append(info)
+
+        # Signal agent of the junction at the end of the incident segment
+        agent = self.signal_agents.get(jid) if jid else None
+        j_state = snap.road_state.junctions.get(jid) if (jid and snap.road_state) else None
+        if agent is not None and j_state is not None:
+            sig = self._safe_agent_call(
+                "signal", out, now, agent.propose,
+                j_state, NeighbourSummary(), incident.incident_id, now, corr,
+            )
+            if sig is not None and sig.actions:
+                proposals.append(sig)
+
+        # Routing agent: up to 3 legal paths around the segment, or signal-only with a reason
+        edge = self.edge_by_id.get(seg)
+        if edge is not None:
+            route = self._safe_agent_call(
+                "routing", out, now, self.routing_agent.propose,
+                incident.incident_id, seg, edge.from_node, edge.to_node, snap, corr,
+                fallback_junction_id=jid, forecast_speeds=dict(self._forecast_speeds),
+            )
+            if route is not None:
+                proposals.append(route)
+        self.last_agent_health = out.health
+        return proposals
+
+    def _propose_corridor(
+        self, emergency: ObsEmergency, snap: Snapshot
+    ) -> InterventionProposal | None:
+        """Emergency agent: corridor from the segment nearest the vehicle to its destination."""
+        dest = self.edge_by_id.get(emergency.destination)
+        start_seg = self._nearest_segment(emergency.position, snap)
+        start = self.edge_by_id.get(start_seg) if start_seg else None
+        if dest is None or start is None:
+            return None
+        return self.emergency_agent.propose(
+            emergency,
+            start.to_node,
+            dest.from_node,
+            f"ev-{emergency.vehicle_id}",
+            snap,
+            emergency.correlation_id,
+        )
+
+    @staticmethod
+    def _nearest_segment(position: str, snap: Snapshot) -> str | None:
+        """`position` is "lon,lat" (Person A); nearest segment by its shape points."""
+        try:
+            lon, lat = (float(v) for v in position.split(","))
+        except ValueError:
+            return None
+        best, best_d = None, math.inf
+        for sid, seg in snap.segments.items():
+            for pt in seg.geometry:
+                if len(pt) < 2:
+                    continue
+                d = (pt[0] - lon) ** 2 + (pt[1] - lat) ** 2
+                if d < best_d:
+                    best, best_d = sid, d
+        return best
+
+    def _safe_agent_call(self, name: str, out: TickOutputs, now_sim: float, fn, *args, **kwargs):
+        """Run one agent; an exception marks it degraded instead of stopping the pipeline."""
+        try:
+            return fn(*args, **kwargs)
+        except Exception as exc:  # noqa: BLE001 - reported on system.health
+            out.health.append(
+                SystemHealth(
+                    msg_id=str(uuid4()),
+                    source=name,
+                    ts_sim=now_sim,
+                    ts_wall=time.time(),
+                    correlation_id="health",
+                    provenance=Provenance.SIM,
+                    module=name,
+                    status="degraded",
+                    detail=f"{type(exc).__name__}: {exc}",
+                )
+            )
+            return None
 
     def _evaluate_risk(
         self, segment_id: str, snap: Snapshot, correlation_id: str
@@ -314,6 +500,8 @@ class DecisionPipeline:
         res = await self.chooser.choose(plan, snap, confidence=confidence)
         cmds = self.guard.auto_commands(res.guarded, snap)
         self._track_commands(cmds)
+        if res.bandit_context and res.bandit_arm:
+            self._bandit_arms[res.guarded.decision_id] = (res.bandit_context, res.bandit_arm)
         return res, cmds
 
     def authorize_operator(self, response: OperatorResponse) -> AuthorizationResult:
@@ -322,12 +510,15 @@ class DecisionPipeline:
         self._track_commands(res.commands)
         return res
 
-    def handle_timeout(self, decision_id: str, now_sim: float) -> list[ExecCommand]:
-        """Approval timed out: run only the Guard's eligible safe_subset fallbacks."""
+    def handle_timeout(self, decision_id: str, now_sim: float) -> TimeoutResult:
+        """Approval timed out: run only the Guard's eligible safe_subset fallbacks.
+
+        The result says whether a human must be alerted (escalate) and why.
+        """
         snap = self.context.snapshot(now_sim=now_sim)
-        cmds = self.guard.handle_timeout(decision_id, snap)
-        self._track_commands(cmds)
-        return cmds
+        res = self.guard.timeout_detailed(decision_id, snap)
+        self._track_commands(res.commands)
+        return res
 
     def _track_commands(self, cmds: list[ExecCommand]) -> None:
         """Record issued commands so revert, replan and active-action tracking see them all."""

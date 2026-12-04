@@ -8,6 +8,7 @@ from uuid import uuid4
 
 from contracts.interfaces import Snapshot
 from contracts.messages import (
+    weakest_provenance,
     Action,
     ActionKind,
     ActionVerdict,
@@ -18,13 +19,21 @@ from contracts.messages import (
     InterventionPlan,
     OperatorResponse,
     ProposalOption,
-    Provenance,
     Tier,
 )
 from guard.config import GuardConfig, load_guard_config
 from guard.rules import evaluate_action_rules
 from guard.standing import StandingApprovalStore
 from guard.tiers import compute_verdict
+
+
+@dataclass
+class TimeoutResult:
+    """What happened when an approval timed out. escalate=True means a human must be told."""
+
+    commands: list[ExecCommand] = field(default_factory=list)
+    escalate: bool = True
+    reason: str = ""
 
 
 @dataclass
@@ -124,7 +133,7 @@ class SafetyGuard:
             ts_sim=snapshot.taken_at_sim,
             ts_wall=time.time(),
             correlation_id=plan.correlation_id,
-            provenance=Provenance.SIM,
+            provenance=weakest_provenance(choice.provenance, plan.provenance),
             decision_id=f"dec-{uuid4().hex[:8]}",
             plan_id=plan.plan_id,
             incident_id=plan.incident_id,
@@ -181,17 +190,25 @@ class SafetyGuard:
         self, decision_id: str, snapshot: Snapshot
     ) -> list[ExecCommand]:
         """Execute only eligible safe_subset fallback actions on approval timeout."""
+        return self.timeout_detailed(decision_id, snapshot).commands
+
+    def timeout_detailed(self, decision_id: str, snapshot: Snapshot) -> TimeoutResult:
+        """Approval timed out: run eligible safe_subset fallbacks and say whether to escalate."""
         if snapshot.manual_mode:
-            return []
+            return TimeoutResult(reason="manual mode: nothing runs without an operator")
         try:
             decision = self._decisions.get(decision_id)
-            if decision is None or decision.confidence < self.cfg.low_confidence_threshold:
-                return []
+            if decision is None:
+                return TimeoutResult(reason="unknown decision_id")
+            if decision.confidence < self.cfg.low_confidence_threshold:
+                return TimeoutResult(
+                    reason=f"low confidence {decision.confidence:.2f}: nothing run on timeout"
+                )
             if self._is_incident_cleared(decision.incident_id, snapshot):
-                return []
+                return TimeoutResult(escalate=False, reason="incident already cleared")
             option = self._get_option(decision)
             if option is None:
-                return []
+                return TimeoutResult(reason="plan/option not found")
             fallback_set = set(decision.fallback_action_ids)
             commands: list[ExecCommand] = []
             for action in option.actions:
@@ -207,9 +224,14 @@ class SafetyGuard:
                         decision, action, snapshot, "timeout fallback", None
                     )
                 )
-            return commands
-        except Exception:
-            return []
+            # The rest of the option still needs a human, so always escalate.
+            return TimeoutResult(
+                commands=commands,
+                escalate=True,
+                reason=f"ran {len(commands)} safe-subset action(s); rest needs operator",
+            )
+        except Exception as exc:  # fail closed: run nothing, tell a human
+            return TimeoutResult(reason=f"timeout handling failed: {exc}")
 
     def authorize_detailed(
         self, response: OperatorResponse, snapshot: Snapshot
@@ -365,7 +387,7 @@ class SafetyGuard:
             ts_sim=snapshot.taken_at_sim,
             ts_wall=time.time(),
             correlation_id=decision.correlation_id,
-            provenance=Provenance.SIM,
+            provenance=decision.provenance,
             decision_id=decision.decision_id,
             action=action,
             authorised_by=authorised_by,  # type: ignore[arg-type]
