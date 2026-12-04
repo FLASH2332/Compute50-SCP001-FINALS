@@ -60,6 +60,11 @@ def load_net_info():
     return Foreign(type="net.info", source="world", ts_sim=0, provenance="SIM", **net)
 
 
+def regenerated(m) -> bool:
+    """Logged messages the live C agents publish again during a log replay (plans, parsed reports)."""
+    return m.type in ("intervention.plan", "obs.parsed_report") and m.source.startswith("coordinator")
+
+
 class Controls:
     """What the API may ask of the run (scenario restart) and what it reports (world/brains)."""
 
@@ -91,7 +96,7 @@ class Controls:
         from bus.replay import replay
         await self.reset()
         self.replay_task = asyncio.get_running_loop().create_task(
-            replay(self.bus, Path(self.cfg["paths"]["log_dir"]) / name, self.speed, fresh_ids=True))
+            replay(self.bus, Path(self.cfg["paths"]["log_dir"]) / name, self.speed, fresh_ids=True, skip=regenerated))
 
     def restart_scenario(self, name: str) -> None:
         if self.world != "fake":
@@ -173,6 +178,9 @@ async def amain(args, factories=None) -> int:
     bus = Bus(Path(cfg["paths"]["log_dir"]) / f"{stamp}.jsonl")
     trace = TraceStore(cfg["paths"]["trace_db"])
     trace.attach(bus)
+    from coordinator.playbook import Playbook
+    playbook = Playbook(cfg["paths"]["playbook_db"])
+    playbook.attach(bus)
     desk = ApprovalDesk(bus)
     desk.attach()
     llm = F["LLMClient"](cfg, mode)
@@ -194,7 +202,7 @@ async def amain(args, factories=None) -> int:
     try:
         if not args.no_ui:
             import uvicorn
-            app = create_app(bus, trace, desk, explainer, parser, cfg, controls)
+            app = create_app(bus, trace, desk, explainer, parser, cfg, controls, playbook)
             server = uvicorn.Server(uvicorn.Config(app, host=cfg["api"]["host"], port=cfg["api"]["port"],
                                                    log_level="warning"))
             server_task = asyncio.create_task(server.serve())

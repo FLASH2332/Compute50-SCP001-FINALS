@@ -8,8 +8,11 @@ import { DecisionCard } from './DecisionCard'
 import type { Explanation } from './DecisionCard'
 import { ReportsTab } from './ReportsTab'
 import { ForecastChart } from './ForecastChart'
+import { LearningTab } from '../learning/LearningTab'
+import { SimilarEpisodes } from '../learning/SimilarEpisodes'
+import { DemoPanel } from '../demo/DemoPanel'
 
-const TABS = ['Timeline', 'Decision card', 'Reports', 'Forecast'] as const
+const TABS = ['Timeline', 'Decision card', 'Reports', 'Forecast', 'Learning', 'Demo'] as const
 type Tab = (typeof TABS)[number]
 
 const GLYPH: Record<string, string> = { 'event.incident': '⚑', 'intervention.proposal': '✎', 'intervention.plan': '▤', 'decision.guarded': '🛡', 'exec.command': '▶', 'exec.result': '✓', 'outcome.measure': '≈', 'operator.response': '☺', 'obs.parsed_report': '✉', 'system.mode': '⚙' }
@@ -65,8 +68,11 @@ export function Tabs({ s }: { s: State }) {
           </>
         )}
         {tab === 'Decision card' && <DecisionCard trace={trace} explanation={exp} loadingExplanation={loading} />}
+        {tab === 'Decision card' && cid && <SimilarEpisodes incidentId={cid} />}
         {tab === 'Reports' && <ReportsTab s={s} />}
         {tab === 'Forecast' && <ForecastChart s={s} />}
+        {tab === 'Learning' && <LearningTab />}
+        {tab === 'Demo' && <DemoPanel />}
       </div>
     </section>
   )
