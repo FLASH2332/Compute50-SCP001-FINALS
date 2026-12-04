@@ -72,6 +72,14 @@ class LiveState:
 
     def attach(self) -> None:
         self.bus.subscribe("*", self.on_message, "live-state")
+        self.bus.live_state = self  # so run.Controls.reset can find it (create_app builds it)
+
+    def reset(self) -> None:
+        self.incidents.clear(), self.active.clear(), self.timeline.clear()
+        self._commands.clear()
+        for d in self.per_segment.values():
+            d.clear()
+        self.mode = "auto"
 
     def on_message(self, msg) -> None:
         d = as_dict(msg)
