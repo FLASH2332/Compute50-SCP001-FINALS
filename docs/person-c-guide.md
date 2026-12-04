@@ -188,3 +188,19 @@ Models (ML and the LLM) change **what is known, what is proposed, and how option
 | LLM: explainer | C | Only the wording of the "why"; rejected if it adds any number or id not in the trace. |
 
 So, concretely: models decide **which incidents the system believes**, **which options are on the table**, **which option ranks first**, and **how much human approval is needed** (through confidence). They do not decide which rules apply, whether something is blocked, or whether anything runs. With the LLM off, the system still works with rules only (S14).
+
+### Q9. Can we reuse anything from God's Eye, theTraffic or the MapComplete surveillance map?
+**God's Eye ("WorldView").** It polls free public feeds (US city camera stills, OpenSky flights, CelesTrak satellites, USGS earthquakes) and draws them over Google 3D tiles. None of that covers Bengaluru roads, so there is no data to take. Only two ideas carry over: clicking a camera pin plays its clip with YOLO boxes on the map (already plan item C9), and drawing SUMO vehicles as moving dots. Skip the 3D tiles (they need an API key and the network, which breaks offline) and the non-traffic layers.
+
+**[theTraffic](https://www.thetraffic.in/console).**
+- Signal junctions: every OSM `highway=traffic_signals` point, fetched through Overpass.
+- Signal timings: 124 Bengaluru Traffic Police timing sheets on OpenCity, giving cycle length and green time per phase by time window. They are 2010–2018 snapshots with no offsets, and every row needs a person to check it. Everything else on the site (GPS trip collection, learned models) is design only.
+
+**[MapComplete surveillance](https://mapcomplete.org/surveillance.html).** OSM `man_made=surveillance` points: about 2,818 in Bengaluru, 988 tagged as watching traffic, and 1,866 with a viewing direction (theTraffic's snapshot of 2026-09-09). ODbL licence, so credit "© OpenStreetMap contributors". A pin means someone mapped a camera there, not that it is working.
+
+Decisions:
+- **Live CCTV: no.** Bengaluru has no public feed. Camera evidence stays as plan item A4: our own clips run through YOLO offline, then replayed.
+- **Camera positions: yes.** Run one Overpass query for `man_made=surveillance` in the corridor's bounding box, save the result to a file, and load it into `net.info.cameras`. That list is empty today (`world/network.py:70`), and `MapView.tsx` already draws camera pins. The code is A's (`world/`), so A loads it or approves C doing it. Never query Overpass live during the demo.
+- **Signal timings: yes, by hand.** Where OpenCity has sheets for our 7 junctions, copy their cycle and green times by hand into A's world config as the baseline timings, and cite the source. Don't write a PDF parser.
+- **Map style: optional.** OpenFreeMap tiles (dark style, no API key) may replace the OSM raster base map; keep the plain-background fallback for offline.
+- **Skip:** theTraffic's trip-based timing estimators, Google 3D tiles, and the flight, satellite and earthquake layers.
