@@ -1,0 +1,7 @@
+{
+ "task": "explain",
+ "model": "seed-stub",
+ "output": {
+  "text": "Crash on segment 1411121774#3 (CONFIRMED, confidence 0.9). We chose \"Retime, divert and warn\" (rules, score 0.78), expected delay 95 s. The automatic actions were applied. Waiting for operator approval (timeout 120 s). Measured result: improved."
+ }
+}

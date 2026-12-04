@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "backend-fake-s02",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": ["run", "python", "run.py", "--world=fake", "--brains=fake", "--llm=off", "--scenario=S02"],
+      "port": 8000
+    },
+    {
+      "name": "console-ui",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "ui", "run", "dev", "--", "--port", "5173", "--strictPort"],
+      "port": 5173
+    }
+  ]
+}

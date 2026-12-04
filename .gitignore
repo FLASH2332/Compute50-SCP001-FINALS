@@ -228,3 +228,12 @@ CLAUDE.local.md
 
 # Downloaded model weights (not committed)
 vision/weights/
+# Person C
+data/trace.sqlite
+data/logs/
+ui/node_modules/
+ui/dist/
+
+.claude/worktrees/
+data/trace.sqlite-*
+data/playbook.sqlite*

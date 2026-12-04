@@ -1,0 +1,1 @@
+"""Fake implementations of interfaces."""
