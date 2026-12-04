@@ -224,3 +224,6 @@ __marimo__/
 
 CLAUDE.md 
 CLAUDE.local.md
+
+# Downloaded model weights (not committed)
+vision/weights/

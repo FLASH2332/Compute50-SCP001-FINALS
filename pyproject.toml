@@ -16,6 +16,9 @@ dependencies = [
 dev = [
     "pytest>=9.2.0",
 ]
+vision = [
+    "ultralytics>=8.4.226",
+]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

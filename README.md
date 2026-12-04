@@ -205,3 +205,19 @@ Limits:
 - Some sim roads allow 100 km/h (a map-import default) where TomTom reports about 20-31 km/h as free flow. This inflates the sim index and is not corrected.
 - 15 minutes between polls and 600 requests a day (`config/world.yaml`), counted per process.
 - Credit TomTom wherever the values are shown.
+
+## Vision setup (A4)
+
+```powershell
+uv sync --group vision
+```
+
+A plain `uv sync` removes these packages again. Download the weights (57 MB, not committed):
+
+```powershell
+curl.exe -L --create-dirs -o vision/weights/UVH-26-MV-YOLOv11-S.pt https://huggingface.co/iisc-aim/UVH-26/resolve/4a22412775adb6f97f22735647afee976b4638a0/weights/YOLOv11-S/UVH-26-MV-YOLOv11-S.pt
+```
+
+SHA-256: `12dbeb8f6fa207d19446fa652fc4313359fbec267027c8c01641004dcf1d0150`. Set `YOLO_OFFLINE=true` and `YOLO_AUTOINSTALL=false` when running it.
+
+Credits: UVH-26 models by IISc (weights Apache-2.0, dataset CC BY 4.0; cite arXiv:2511.02563). Ultralytics is AGPL-3.0.
