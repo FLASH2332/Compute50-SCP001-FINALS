@@ -102,3 +102,51 @@ class ExecResult(Envelope):
     decision_id: str
     status: Literal["applied", "refused", "failed", "reverted", "expired"]
     detail: str = ""
+
+
+RestrictionKind = Literal["roadworks", "closure", "lane_closure", "waterlogging", "pothole", "event"]
+
+
+class ObsWeather(Envelope):
+    type: Literal["obs.weather"] = "obs.weather"
+    rain_mm_h: float
+    visibility_m: float
+    condition: Literal["clear", "rain", "heavy_rain"]
+
+
+class RoadContext(_Part):
+    width_m: float
+    lanes: int
+    surface: str
+    lit: bool
+    one_way: bool
+    school_windows: list[tuple[str, str]]
+    hgv_allowed: bool
+    blackspot_count: int
+    assumed_fields: list[str]
+
+
+class ContextRoad(Envelope):
+    type: Literal["context.road"] = "context.road"
+    segments: dict[str, RoadContext]
+
+
+class ContextRestriction(Envelope):
+    """`active` is false when the restriction has ended. Times are simulated seconds."""
+
+    type: Literal["context.restriction"] = "context.restriction"
+    segment_id: str
+    kind: RestrictionKind
+    from_s: float
+    to_s: float
+    source_text: str
+    active: bool
+
+
+class ObsAdvisory(Envelope):
+    type: Literal["obs.advisory"] = "obs.advisory"
+    segment_id: str
+    kind: RestrictionKind
+    from_s: float
+    to_s: float
+    source_text: str

@@ -90,6 +90,21 @@ injector.trigger({"type": "clear", "target": "c2"})
 
 Scenario files are in `world/scenarios/`. Event types: `crash`, `breakdown`, `road_works`, `waterlogging`, `rain`, `ambulance`, `surge`, `sensor_fault`, `clear`. A bad event raises `ValueError`.
 
-- `rain` is only recorded and announced (`on_event`). It changes no driving until A5.
-- Road works and waterlogging change the sim but publish no `context.restriction` until A5.
+- `rain` changes driving when `Weather` is attached (see below).
+- Road works and waterlogging publish `context.restriction` when `Context` is attached.
 - Not provided yet: S12 (camera, needs A4), S25 and S32.
+
+## Weather and road context (A5)
+
+```python
+weather = Weather(publish, injector=injector)   # world.weather
+context = Context(publish, injector=injector)   # data.context
+weather.attach(world); context.attach(world)    # before the world starts
+```
+
+- `obs.weather` is sent on change and every 60 s. `context.road` is sent once per start, `context.restriction` when a restriction starts and ends (`active`). Pass `obs.advisory` to `context.advisory(...)`.
+- Times in restrictions are `from_s` and `to_s` (simulated seconds); `from` is a reserved word in Python.
+- `data/blackspots.csv` is **made up for the demo** (tagged `SYNTHETIC`), so `context.road` is tagged `SYNTHETIC` too. Add planned events to `data/events.csv`.
+- Most surface, lighting and heavy-vehicle values are defaults, listed in `assumed_fields`.
+- Rain effects are assumed multipliers (`config/world.yaml`).
+- Real weather: `load_history(cache_path, fetch)` then `weather.use_history(...)`. No fetcher or cached data is included yet.

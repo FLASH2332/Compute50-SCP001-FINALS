@@ -2,43 +2,56 @@
  "way_tags": {
   "1014015989": {
    "lanes": "1",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1014015991": {
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1030669035": {},
   "1030669036": {
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "concrete"
   },
   "1030669037": {
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "concrete"
   },
   "1031526547": {
    "lanes": "3",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt",
+   "lit": "yes"
   },
   "1031526548": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "concrete"
   },
   "1031629624": {},
   "1032478202": {
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "concrete"
   },
   "1042112410": {},
   "1063933802": {},
   "1065415314": {},
   "1073384217": {
    "lanes": "3",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt",
+   "lit": "yes"
   },
   "1084559539": {},
   "1090570620": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
-  "1097614933": {},
+  "1097614933": {
+   "surface": "asphalt"
+  },
   "1098469008": {},
   "1101675583": {},
   "1101690257": {},
@@ -53,7 +66,9 @@
   "1102829160": {},
   "1102829161": {},
   "1102829162": {},
-  "1102833426": {},
+  "1102833426": {
+   "surface": "concrete"
+  },
   "1102833427": {},
   "1102833429": {},
   "1102833430": {},
@@ -85,7 +100,8 @@
   "1103160811": {},
   "1103401541": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1103781057": {},
   "1103781058": {},
@@ -96,7 +112,8 @@
   "1105112918": {},
   "1108993651": {
    "lanes": "1",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1109597642": {},
   "1109599638": {},
@@ -142,118 +159,163 @@
   "1109914030": {},
   "1109914038": {
    "lanes": "3",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1109914039": {
    "lanes": "3",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1109914041": {
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "concrete"
   },
   "1109914916": {},
   "1109915717": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1109948700": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1109948890": {
    "lanes": "3",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt",
+   "lit": "yes"
   },
   "1110164238": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1110164312": {
    "lanes": "3",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "concrete",
+   "lit": "yes"
   },
   "1110164315": {
    "lanes": "3",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "concrete",
+   "lit": "yes"
   },
   "1110164317": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1110164319": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1110178620": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "concrete"
   },
   "1110178624": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "concrete"
   },
   "1110190684": {
    "width": "24.38",
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1110193765": {},
-  "1110220865": {},
+  "1110220865": {
+   "surface": "paving_stones"
+  },
   "1110221362": {},
   "1110221663": {},
   "1110221920": {},
   "111814614": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1118275525": {},
   "1123860236": {},
   "1124477406": {
-   "lanes": "2"
+   "lanes": "2",
+   "surface": "asphalt"
   },
-  "1125892158": {},
-  "1125892163": {},
+  "1125892158": {
+   "surface": "asphalt"
+  },
+  "1125892163": {
+   "surface": "asphalt"
+  },
   "1125892178": {},
   "1148460323": {
    "lanes": "3",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "concrete",
+   "lit": "yes"
   },
   "1148717038": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt",
+   "lit": "yes"
   },
-  "1150869431": {},
+  "1150869431": {
+   "surface": "asphalt"
+  },
   "1154556342": {
    "oneway": "yes"
   },
   "1155064214": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt",
+   "lit": "yes"
   },
   "1155963376": {
    "lanes": "3",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt",
+   "lit": "yes"
   },
   "1157593827": {},
   "1159872650": {
-   "lanes": "2"
+   "lanes": "2",
+   "surface": "asphalt",
+   "lit": "yes"
   },
   "116061945": {},
-  "1165350331": {},
+  "1165350331": {
+   "surface": "asphalt"
+  },
   "1165351187": {},
   "1165355037": {},
-  "1165662329": {},
+  "1165662329": {
+   "surface": "asphalt"
+  },
   "1165663724": {},
   "1166289667": {
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "paving_stones"
   },
   "1167293938": {
    "lanes": "3",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1167293940": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt",
+   "lit": "yes"
   },
   "1182440755": {},
   "1183385284": {},
@@ -264,62 +326,82 @@
   "1185467340": {},
   "1185468746": {},
   "1185875095": {},
-  "1185876385": {},
+  "1185876385": {
+   "surface": "asphalt"
+  },
   "1185877001": {},
   "1185877703": {},
   "1196514116": {
    "lanes": "3",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt",
+   "lit": "yes"
   },
   "1200990440": {},
   "1200990817": {},
   "1203851289": {
    "lanes": "3",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt",
+   "lit": "yes"
   },
   "1204577034": {},
   "1208112303": {
    "lanes": "3",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt",
+   "lit": "yes"
   },
   "1208112310": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1213264717": {},
   "1214465712": {
-   "oneway": "no"
+   "oneway": "no",
+   "surface": "asphalt"
   },
   "1215278272": {
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1215278273": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1215278274": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt",
+   "lit": "yes"
   },
   "1215278280": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1215278281": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt",
+   "lit": "yes"
   },
   "1215278284": {
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1215278306": {},
   "1215337274": {},
   "1223486358": {
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1226665354": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1227521826": {},
   "1227523736": {},
@@ -334,11 +416,21 @@
   "1228786752": {},
   "1228786753": {},
   "1228786754": {},
-  "1231074849": {},
-  "1231074850": {},
-  "123624212": {},
-  "123624220": {},
-  "123624224": {},
+  "1231074849": {
+   "surface": "asphalt"
+  },
+  "1231074850": {
+   "surface": "asphalt"
+  },
+  "123624212": {
+   "surface": "asphalt"
+  },
+  "123624220": {
+   "surface": "asphalt"
+  },
+  "123624224": {
+   "surface": "asphalt"
+  },
   "123629031": {},
   "123629036": {},
   "123629047": {},
@@ -355,7 +447,9 @@
   "123629185": {},
   "123629187": {},
   "123629208": {},
-  "1242182539": {},
+  "1242182539": {
+   "surface": "asphalt"
+  },
   "1262069472": {},
   "1273062497": {},
   "1273062503": {
@@ -369,55 +463,74 @@
   "128220208": {},
   "1290479888": {
    "lanes": "3",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt",
+   "lit": "yes"
   },
   "1292043921": {
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1297328822": {
    "oneway": "no"
   },
   "1299917512": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt",
+   "lit": "yes"
   },
   "1299917514": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt",
+   "lit": "yes"
   },
   "1299917517": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt",
+   "lit": "yes"
   },
   "1299932382": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt",
+   "lit": "yes"
   },
   "1301808818": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1301808820": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt",
+   "lit": "yes"
   },
   "1303068639": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1305577667": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1310034044": {
    "oneway": "yes"
   },
   "1311812958": {
-   "lanes": "2"
+   "lanes": "2",
+   "surface": "asphalt"
   },
   "1311812959": {
    "lanes": "3",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt",
+   "lit": "yes"
   },
   "1312989525": {},
   "1312996688": {},
@@ -430,7 +543,8 @@
    "oneway": "yes"
   },
   "1315330644": {
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1315330645": {},
   "1315330646": {},
@@ -439,7 +553,9 @@
   "1317811589": {
    "oneway": "yes"
   },
-  "1321561536": {},
+  "1321561536": {
+   "surface": "asphalt"
+  },
   "1322924307": {},
   "1322924308": {},
   "1322924309": {},
@@ -449,19 +565,24 @@
   },
   "1329264860": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
-  "1331889738": {},
+  "1331889738": {
+   "surface": "asphalt"
+  },
   "1331889739": {},
   "1331889740": {},
   "1331889741": {},
   "133243807": {},
   "133524199": {
-   "width": "8"
+   "width": "8",
+   "surface": "asphalt"
   },
   "1335925202": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "133647781": {},
   "133719097": {},
@@ -469,42 +590,55 @@
   "133748880": {},
   "133763758": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "concrete",
+   "lit": "yes"
   },
   "133763760": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "concrete",
+   "lit": "yes"
   },
   "133763765": {
    "lanes": "3",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt",
+   "lit": "yes"
   },
   "133763768": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "133882352": {},
-  "133882373": {},
+  "133882373": {
+   "surface": "asphalt"
+  },
   "133883974": {},
   "133889539": {},
   "133943278": {},
   "133943279": {},
   "133943280": {},
   "1340257806": {
-   "lanes": "4"
+   "lanes": "4",
+   "surface": "asphalt"
   },
   "1349146380": {},
   "1350362144": {
    "lanes": "3",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1351994264": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1351994265": {
    "lanes": "1",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1352259453": {
    "oneway": "yes"
@@ -526,59 +660,82 @@
   "1370859982": {},
   "1371102772": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1371102774": {
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1371585901": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1372636962": {
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt",
+   "lit": "yes"
   },
   "1372636963": {
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt",
+   "lit": "yes"
   },
   "1379614784": {},
   "1384907601": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
-  "1384907602": {},
+  "1384907602": {
+   "surface": "asphalt"
+  },
   "1387960815": {
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1387960816": {
-   "lanes": "2"
+   "lanes": "2",
+   "surface": "asphalt"
   },
-  "1391305617": {},
+  "1391305617": {
+   "surface": "asphalt"
+  },
   "1393438377": {},
   "1393474724": {
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "concrete",
+   "lit": "yes"
   },
   "1411121773": {},
   "1411121774": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt",
+   "lit": "yes"
   },
   "1411430414": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1416769967": {
    "lanes": "3",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt",
+   "lit": "yes"
   },
   "1421955576": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1422250839": {},
   "1422778330": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1422945745": {},
   "1424147361": {},
@@ -602,31 +759,43 @@
   "1450643782": {},
   "1453814098": {
    "lanes": "3",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt",
+   "lit": "yes"
   },
   "1454345481": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1459499822": {
    "lanes": "3",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "concrete",
+   "lit": "yes"
   },
   "1459499823": {
    "lanes": "3",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "concrete",
+   "lit": "yes",
+   "hgv": "no"
   },
   "1459499824": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "concrete"
   },
   "1462039240": {},
   "1472985949": {
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1474602160": {},
   "147561877": {},
-  "147561888": {},
+  "147561888": {
+   "surface": "asphalt"
+  },
   "147561889": {},
   "147561896": {},
   "147561897": {},
@@ -650,21 +819,28 @@
   "147575175": {},
   "147575179": {},
   "147575183": {
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "147575185": {},
   "147575196": {},
   "148210028": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "concrete",
+   "lit": "yes"
   },
   "148210029": {
    "lanes": "3",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "concrete",
+   "lit": "yes"
   },
   "148210030": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "concrete",
+   "lit": "yes"
   },
   "148323166": {},
   "1486855256": {},
@@ -673,7 +849,9 @@
   "1501709575": {},
   "150510724": {
    "lanes": "3",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt",
+   "lit": "yes"
   },
   "1506497135": {},
   "1526113645": {
@@ -681,82 +859,107 @@
   },
   "1528397623": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1534247766": {
    "lanes": "3",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1534247768": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1534247769": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1534247770": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1534247772": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1534247773": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "1535813444": {},
   "1535813445": {},
   "1537156440": {},
   "1553783842": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "160330784": {
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "160331538": {
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "160331539": {
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "160333099": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "160334705": {
    "lanes": "3",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "concrete",
+   "lit": "yes"
   },
   "160556513": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "164040895": {},
   "164040896": {},
   "164040897": {},
-  "164352045": {},
+  "164352045": {
+   "surface": "asphalt"
+  },
   "169075391": {},
   "172853381": {
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "172853382": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt",
+   "lit": "yes"
   },
   "172853383": {
    "lanes": "4",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "concrete",
+   "lit": "yes"
   },
   "172853384": {
    "lanes": "1",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "195162439": {},
-  "229976708": {},
+  "229976708": {
+   "surface": "concrete"
+  },
   "230184832": {},
   "230402870": {
    "oneway": "yes"
@@ -767,61 +970,90 @@
   },
   "232235457": {},
   "232237166": {},
-  "232237168": {},
-  "232237171": {},
+  "232237168": {
+   "surface": "asphalt"
+  },
+  "232237171": {
+   "surface": "asphalt"
+  },
   "233244507": {},
   "237025636": {
    "lanes": "3",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt",
+   "lit": "yes"
   },
   "237025639": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "237089962": {
-   "lanes": "2"
+   "lanes": "2",
+   "surface": "asphalt"
   },
-  "239333571": {},
+  "239333571": {
+   "surface": "asphalt"
+  },
   "239438608": {},
   "239438609": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "concrete",
+   "lit": "yes"
   },
   "239438610": {
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "concrete",
+   "lit": "yes"
   },
   "239438926": {
    "lanes": "3",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "concrete"
   },
   "239583837": {
    "lanes": "1",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "24231604": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt",
+   "lit": "yes"
   },
-  "24299075": {},
-  "24299077": {},
-  "24299078": {},
+  "24299075": {
+   "surface": "paved"
+  },
+  "24299077": {
+   "surface": "paved"
+  },
+  "24299078": {
+   "surface": "asphalt"
+  },
   "243553545": {
    "oneway": "yes"
   },
   "243553546": {},
   "243553548": {},
   "243554072": {
-   "lanes": "2"
+   "lanes": "2",
+   "surface": "asphalt"
   },
   "243554073": {
-   "lanes": "2"
+   "lanes": "2",
+   "surface": "asphalt"
   },
   "243896990": {},
-  "24431059": {},
+  "24431059": {
+   "surface": "paved"
+  },
   "24431113": {},
   "245809758": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "250768275": {},
   "250768278": {},
@@ -842,22 +1074,30 @@
   "256258848": {},
   "256259311": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "264335226": {
-   "oneway": "no"
+   "oneway": "no",
+   "surface": "asphalt"
   },
   "264335594": {
-   "oneway": "no"
+   "oneway": "no",
+   "surface": "paved"
   },
   "269436416": {},
-  "269436421": {},
+  "269436421": {
+   "surface": "paved"
+  },
   "269437513": {},
-  "27445916": {},
+  "27445916": {
+   "surface": "asphalt"
+  },
   "27445936": {},
   "27555707": {
    "lanes": "3",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "27785711": {},
   "27785717": {},
@@ -869,18 +1109,34 @@
   "27785750": {},
   "27785751": {},
   "27785752": {},
-  "27785841": {},
-  "27790781": {},
+  "27785841": {
+   "surface": "paved"
+  },
+  "27790781": {
+   "surface": "asphalt"
+  },
   "27790791": {},
-  "27790968": {},
-  "27931318": {},
-  "27931322": {},
-  "27931337": {},
+  "27790968": {
+   "surface": "asphalt"
+  },
+  "27931318": {
+   "surface": "asphalt"
+  },
+  "27931322": {
+   "surface": "asphalt"
+  },
+  "27931337": {
+   "surface": "asphalt"
+  },
   "27932070": {
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt",
+   "lit": "yes"
   },
   "27934525": {},
-  "27934540": {},
+  "27934540": {
+   "surface": "asphalt"
+  },
   "27934724": {},
   "27934730": {
    "lanes": "2"
@@ -888,10 +1144,12 @@
   "27934738": {},
   "27934854": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "27934861": {
-   "lanes": "2"
+   "lanes": "2",
+   "surface": "asphalt"
   },
   "27934864": {},
   "27934930": {},
@@ -904,25 +1162,34 @@
   "27935014": {},
   "27935033": {},
   "27935040": {},
-  "27935091": {},
+  "27935091": {
+   "surface": "asphalt"
+  },
   "27935096": {},
   "27935104": {},
   "27935136": {
-   "lanes": "2"
+   "lanes": "2",
+   "surface": "asphalt"
   },
   "27935140": {
-   "lanes": "2"
+   "lanes": "2",
+   "surface": "asphalt"
   },
   "27935151": {
-   "lanes": "2"
+   "lanes": "2",
+   "surface": "asphalt"
   },
   "27935203": {
-   "lanes": "2"
+   "lanes": "2",
+   "surface": "asphalt"
   },
   "27935252": {
-   "lanes": "2"
+   "lanes": "2",
+   "surface": "asphalt"
   },
-  "27935326": {},
+  "27935326": {
+   "surface": "asphalt"
+  },
   "27936029": {},
   "27936034": {},
   "27936036": {},
@@ -933,9 +1200,12 @@
   "27936064": {},
   "27936940": {},
   "27994380": {},
-  "27994386": {},
+  "27994386": {
+   "surface": "asphalt"
+  },
   "27994428": {
-   "lanes": "2"
+   "lanes": "2",
+   "surface": "asphalt"
   },
   "27994446": {
    "oneway": "no"
@@ -947,19 +1217,37 @@
   "28103471": {},
   "28103474": {},
   "28103476": {},
-  "28103477": {},
-  "28120400": {},
-  "28120423": {},
-  "28120426": {},
+  "28103477": {
+   "surface": "asphalt",
+   "lit": "yes"
+  },
+  "28120400": {
+   "surface": "asphalt"
+  },
+  "28120423": {
+   "surface": "asphalt"
+  },
+  "28120426": {
+   "surface": "asphalt"
+  },
   "28120427": {
-   "lanes": "2"
+   "lanes": "2",
+   "surface": "asphalt"
   },
   "28120431": {},
-  "28120433": {},
-  "28120435": {},
+  "28120433": {
+   "surface": "asphalt"
+  },
+  "28120435": {
+   "surface": "asphalt"
+  },
   "28120439": {},
-  "28120446": {},
-  "28120449": {},
+  "28120446": {
+   "surface": "asphalt"
+  },
+  "28120449": {
+   "surface": "asphalt"
+  },
   "28120450": {},
   "28120456": {},
   "28120461": {},
@@ -969,15 +1257,24 @@
   "28120491": {},
   "28120494": {},
   "28120497": {},
-  "28125747": {},
-  "290638884": {
-   "oneway": "yes"
+  "28125747": {
+   "surface": "asphalt"
   },
-  "290639790": {},
+  "290638884": {
+   "oneway": "yes",
+   "surface": "concrete"
+  },
+  "290639790": {
+   "surface": "asphalt",
+   "lit": "yes"
+  },
   "290639791": {},
-  "290639793": {},
+  "290639793": {
+   "surface": "asphalt"
+  },
   "290639912": {
-   "lanes": "2"
+   "lanes": "2",
+   "surface": "asphalt"
   },
   "309191365": {},
   "309191367": {},
@@ -1009,12 +1306,19 @@
   "309618855": {},
   "309618856": {},
   "309618857": {
-   "oneway": "no"
+   "oneway": "no",
+   "surface": "asphalt"
   },
   "309618858": {},
-  "309618859": {},
-  "309618861": {},
-  "309618862": {},
+  "309618859": {
+   "surface": "asphalt"
+  },
+  "309618861": {
+   "surface": "asphalt"
+  },
+  "309618862": {
+   "surface": "asphalt"
+  },
   "310665086": {},
   "310665090": {},
   "310665091": {},
@@ -1050,13 +1354,19 @@
   "310665596": {},
   "312174028": {
    "lanes": "3",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
-  "31281091": {},
+  "31281091": {
+   "surface": "asphalt"
+  },
   "316018419": {
-   "lanes": "2"
+   "lanes": "2",
+   "surface": "asphalt"
   },
-  "317617775": {},
+  "317617775": {
+   "surface": "asphalt"
+  },
   "320774370": {},
   "320774371": {},
   "320774372": {},
@@ -1068,18 +1378,45 @@
   "320774378": {},
   "320774379": {},
   "322022988": {
-   "lanes": "2"
+   "lanes": "2",
+   "surface": "asphalt"
   },
-  "32266734": {},
-  "32266743": {},
-  "32266766": {},
-  "32266817": {},
-  "32266840": {},
-  "32266847": {},
-  "32266887": {},
-  "32266896": {},
-  "32266911": {},
-  "32266918": {},
+  "32266734": {
+   "surface": "asphalt",
+   "lit": "yes"
+  },
+  "32266743": {
+   "surface": "asphalt"
+  },
+  "32266766": {
+   "surface": "asphalt"
+  },
+  "32266817": {
+   "surface": "asphalt",
+   "lit": "yes"
+  },
+  "32266840": {
+   "surface": "asphalt",
+   "lit": "yes"
+  },
+  "32266847": {
+   "surface": "asphalt"
+  },
+  "32266887": {
+   "surface": "asphalt",
+   "lit": "yes"
+  },
+  "32266896": {
+   "surface": "asphalt",
+   "lit": "yes"
+  },
+  "32266911": {
+   "surface": "asphalt",
+   "lit": "yes"
+  },
+  "32266918": {
+   "surface": "asphalt"
+  },
   "32266943": {},
   "32266992": {},
   "32267022": {},
@@ -1094,7 +1431,9 @@
   "328436452": {},
   "328835371": {
    "lanes": "3",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "concrete",
+   "lit": "yes"
   },
   "334652524": {
    "lanes": "2",
@@ -1106,46 +1445,60 @@
   "343961640": {},
   "350096404": {
    "lanes": "3",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "353379024": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
-  "353379026": {},
+  "353379026": {
+   "surface": "asphalt"
+  },
   "35605777": {},
   "363083979": {},
   "370328586": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "370328588": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "377124828": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "377124830": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "377132617": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt",
+   "lit": "yes"
   },
   "380707230": {
    "lanes": "3",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "380707240": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "380980308": {
    "lanes": "3",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt",
+   "lit": "yes"
   },
   "38098067": {},
   "38098070": {},
@@ -1157,34 +1510,62 @@
   "389341680": {},
   "389341683": {},
   "389341685": {},
-  "40693533": {},
+  "40693533": {
+   "surface": "asphalt"
+  },
   "40693534": {},
   "40693535": {},
   "40693536": {},
-  "40693538": {},
-  "40693540": {},
-  "40693542": {},
-  "40693543": {},
+  "40693538": {
+   "surface": "asphalt"
+  },
+  "40693540": {
+   "surface": "asphalt"
+  },
+  "40693542": {
+   "surface": "asphalt"
+  },
+  "40693543": {
+   "surface": "asphalt"
+  },
   "40693544": {},
-  "40693545": {},
-  "40693548": {},
-  "40693550": {},
-  "40693552": {},
-  "40696193": {},
-  "40696194": {},
-  "40696195": {},
+  "40693545": {
+   "surface": "asphalt"
+  },
+  "40693548": {
+   "surface": "asphalt"
+  },
+  "40693550": {
+   "surface": "asphalt"
+  },
+  "40693552": {
+   "surface": "asphalt"
+  },
+  "40696193": {
+   "surface": "asphalt"
+  },
+  "40696194": {
+   "surface": "asphalt",
+   "lit": "yes"
+  },
+  "40696195": {
+   "surface": "asphalt"
+  },
   "40696196": {},
   "40696197": {},
   "40696199": {},
   "40696200": {
-   "lanes": "2"
+   "lanes": "2",
+   "surface": "asphalt"
   },
   "40696201": {},
   "40696202": {},
   "40696203": {},
   "40696204": {},
   "40696205": {},
-  "40696206": {},
+  "40696206": {
+   "surface": "concrete"
+  },
   "40696207": {},
   "40696208": {},
   "40696209": {},
@@ -1198,56 +1579,85 @@
   "40696220": {},
   "40696222": {
    "lanes": "3",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt",
+   "lit": "yes"
   },
   "40696223": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt",
+   "lit": "yes"
   },
   "457214835": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "464465162": {
    "lanes": "3",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "464465163": {
    "lanes": "3",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "464465164": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "464465165": {
    "lanes": "3",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt",
+   "lit": "yes"
   },
   "464465166": {
    "lanes": "1",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
-  "487990365": {},
-  "487990366": {},
-  "487990367": {},
-  "487990368": {},
-  "487990369": {},
+  "487990365": {
+   "surface": "asphalt"
+  },
+  "487990366": {
+   "surface": "asphalt"
+  },
+  "487990367": {
+   "surface": "asphalt"
+  },
+  "487990368": {
+   "surface": "asphalt"
+  },
+  "487990369": {
+   "surface": "asphalt"
+  },
   "491889863": {},
   "491889864": {
    "lanes": "1",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "491889865": {
    "lanes": "3",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
-  "49989519": {},
-  "500860056": {},
+  "49989519": {
+   "surface": "asphalt"
+  },
+  "500860056": {
+   "surface": "asphalt"
+  },
   "500860057": {},
   "519734960": {
    "lanes": "4",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt",
+   "lit": "yes"
   },
   "544999262": {},
   "544999264": {
@@ -1259,7 +1669,8 @@
   "545601236": {},
   "55489682": {},
   "55491839": {
-   "oneway": "no"
+   "oneway": "no",
+   "surface": "asphalt"
   },
   "558679019": {},
   "558679021": {},
@@ -1271,18 +1682,22 @@
   "558743549": {},
   "558743551": {},
   "558762895": {
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "558762896": {
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "paved"
   },
   "558762902": {},
   "558762903": {},
   "558762904": {
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "paved"
   },
   "558762905": {
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "558765533": {},
   "558771257": {},
@@ -1290,14 +1705,18 @@
   "559448742": {},
   "559650169": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "559785241": {},
   "559785242": {},
   "559786861": {
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
-  "559786863": {},
+  "559786863": {
+   "surface": "asphalt"
+  },
   "59482012": {},
   "59482034": {},
   "59482082": {},
@@ -1305,56 +1724,77 @@
   "59482112": {},
   "610166539": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "613849755": {},
   "627937544": {},
   "631197284": {
-   "oneway": "no"
+   "oneway": "no",
+   "surface": "asphalt"
   },
   "631197944": {
    "lanes": "3",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "638541491": {
    "lanes": "3",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "638928399": {
    "lanes": "3",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "concrete",
+   "lit": "yes",
+   "hgv": "no"
   },
-  "654233027": {},
+  "654233027": {
+   "surface": "asphalt"
+  },
   "654265879": {},
   "655062379": {},
   "655062381": {},
   "655062385": {},
-  "655507173": {},
-  "655538848": {},
+  "655507173": {
+   "surface": "asphalt"
+  },
+  "655538848": {
+   "surface": "asphalt"
+  },
   "655605877": {},
   "655680594": {},
   "655680595": {},
   "655680596": {},
   "655680597": {},
   "655837528": {
-   "oneway": "no"
+   "oneway": "no",
+   "surface": "asphalt"
   },
   "655842156": {},
   "655842157": {},
   "655842158": {},
   "655845987": {},
   "656181226": {
-   "lanes": "2"
+   "lanes": "2",
+   "surface": "asphalt"
   },
-  "658055096": {},
+  "658055096": {
+   "surface": "asphalt"
+  },
   "660092340": {},
   "660103250": {},
   "660104324": {},
   "660358966": {},
   "660358967": {},
   "661650988": {},
-  "661915667": {},
-  "661917532": {},
+  "661915667": {
+   "surface": "asphalt"
+  },
+  "661917532": {
+   "surface": "unpaved"
+  },
   "661923357": {},
   "661923451": {},
   "661927454": {},
@@ -1362,13 +1802,17 @@
    "oneway": "yes"
   },
   "684915566": {
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "gravel"
   },
   "684917326": {
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "688362178": {},
-  "688364753": {},
+  "688364753": {
+   "surface": "asphalt"
+  },
   "688382572": {},
   "688433395": {},
   "688444319": {},
@@ -1378,14 +1822,19 @@
   "688680486": {},
   "688824218": {
    "lanes": "3",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt",
+   "lit": "yes"
   },
   "688824219": {
    "lanes": "4",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "concrete",
+   "lit": "yes"
   },
   "692207400": {
-   "lanes": "2"
+   "lanes": "2",
+   "surface": "asphalt"
   },
   "692909359": {},
   "694302708": {},
@@ -1395,7 +1844,9 @@
   "694302715": {},
   "694302716": {},
   "694302723": {},
-  "694302724": {},
+  "694302724": {
+   "surface": "asphalt"
+  },
   "694302725": {},
   "694302726": {},
   "694302727": {},
@@ -1426,18 +1877,22 @@
   "694563699": {},
   "694563703": {},
   "694563704": {},
-  "694563705": {},
+  "694563705": {
+   "surface": "concrete"
+  },
   "694563706": {},
   "694981005": {},
   "694981024": {},
   "694981025": {},
   "694991480": {
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "695012197": {},
   "695012198": {},
   "695251938": {
-   "lanes": "2"
+   "lanes": "2",
+   "surface": "asphalt"
   },
   "695251940": {},
   "695251941": {},
@@ -1455,14 +1910,17 @@
   "726834057": {},
   "735135993": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "735135994": {
-   "lanes": "2"
+   "lanes": "2",
+   "surface": "asphalt"
   },
   "735135995": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "744783934": {},
   "744806547": {},
@@ -1479,7 +1937,9 @@
   "781283934": {},
   "794634830": {
    "lanes": "2",
-   "oneway": "no"
+   "oneway": "no",
+   "surface": "asphalt",
+   "lit": "yes"
   },
   "799578796": {
    "oneway": "yes"
@@ -1503,18 +1963,23 @@
   "800628088": {},
   "800628089": {},
   "81172817": {},
-  "81609307": {},
+  "81609307": {
+   "surface": "asphalt"
+  },
   "81609309": {},
   "81609310": {},
   "85933363": {},
   "85933404": {},
   "886153772": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt",
+   "lit": "yes"
   },
   "886153773": {
    "lanes": "2",
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "asphalt"
   },
   "886153774": {},
   "886153775": {},
@@ -1524,9 +1989,13 @@
   "886485941": {},
   "886485942": {},
   "92196679": {
-   "oneway": "yes"
+   "oneway": "yes",
+   "surface": "concrete",
+   "lit": "yes"
   },
-  "995122857": {},
+  "995122857": {
+   "surface": "asphalt"
+  },
   "995122860": {},
   "995122862": {},
   "995122863": {},

@@ -94,7 +94,7 @@ def osm_features(net):
                 continue
             tags = {t.get("k"): t.get("v") for t in element.findall("tag")}
             if element.tag == "way" and "highway" in tags:
-                way_tags[element.get("id")] = {k: tags[k] for k in ("width", "lanes", "oneway") if k in tags}
+                way_tags[element.get("id")] = {k: tags[k] for k in ("width", "lanes", "oneway", "surface", "lit", "hgv") if k in tags}
             if tags.get("amenity") in ("school", "hospital"):
                 refs = [element.get("id")] if element.tag == "node" else [n.get("ref") for n in element.findall("nd")]
                 points = [nodes[r] for r in refs if r in nodes]
