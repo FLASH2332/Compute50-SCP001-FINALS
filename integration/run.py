@@ -34,6 +34,7 @@ from decision_contracts import messages as b
 from integration import messages
 from integration.params import Refused, Translator
 from integration.world import LiveWorld
+from world.evaluator import SETTINGS as EVALUATOR
 from world.network import ROOT
 
 log = logging.getLogger("integration")
@@ -51,7 +52,10 @@ def raw_net_info():
 
 
 class LookAhead:
-    """A's evaluator as B's adapter calls it: options arrive in the Guard's form."""
+    """A's evaluator as B's adapter calls it: options arrive in the Guard's form.
+
+    The time limit is A's (config/world.yaml), not the caller's: B's Chooser always asks for 8 s.
+    """
 
     def __init__(self, live, translator):
         self._live, self._translator = live, translator
@@ -63,7 +67,8 @@ class LookAhead:
                     action["kind"], action["params"], self._live.now, action["ttl_s"])}
                 for action in option["actions"]]}
             for option in options]
-        return await self._live.evaluate_plan(plan_id, translated, horizon_s=horizon_s, timeout_s=timeout_s)
+        return await self._live.evaluate_plan(
+            plan_id, translated, horizon_s=horizon_s, timeout_s=EVALUATOR["timeout_s"])
 
     async def evaluate(self, plan_id, option, horizon_s=None, timeout_s=None):
         results = await self.evaluate_plan(plan_id, [option], horizon_s, timeout_s)

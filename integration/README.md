@@ -13,6 +13,8 @@ uv run pytest tests/integration
 - `contracts/topics.py` (C) has three more topics: `context.road`, `context.restriction`, `twin.kpi`.
 - On the bus, action params have the world's form. The Guard only sees `integration/params.py` output.
 - A phase delta applies to the first green of its group. One aimed elsewhere is blocked.
+- The look-ahead limit is `evaluator.timeout_s` in `config/world.yaml` (15 s), whatever the caller asks
+  for. The team plan says 8 s; a 600 s look-ahead of the evening peak takes about 9 to 11 s here.
 - Report severity low/medium/high is 0.3/0.6/0.9, and a plan about an unconfirmed incident gets
   confidence 0.5. Both are demo values.
 
@@ -21,8 +23,8 @@ uv run pytest tests/integration
 | What | Seen | Where |
 | --- | --- | --- |
 | No crash is detected | S02, S29, S37, S38: no `event.incident` in 7 simulated minutes | On S02's road the profile is 8.1 ± 6.3 m/s, so a standing queue is only -1.3 deviations; the detector needs -2.5 (`data/profiles.csv.gz`, `brains/incident.py`) |
-| Look-ahead is too slow | S05: both options timed out at 8 s, so do-nothing was chosen and no card appeared. The same 600 s look-ahead took 10.5 s when given more time | `world/evaluator.py` with B's 600 s horizon and 8 s limit |
 | Most Silk Board retimes are blocked | One of its greens is 5 s, so R01 blocks any retime that does not lengthen that green by at least 5 s | `guard/rules.py` against the imported signal program |
+| Repeat look-ahead differs | One saved state run again: delay 48,120 or 50,243. B needs a 5% gain to act | SUMO from a loaded state; 8 of 8 runs matched with the sublane model off; cause not found |
 | Revert | Nothing issues a revert command (S21, S22, S41) | B |
 | Standing approvals | Not connected from the console to B's store | integration |
 | What-if sandbox (X2) | `world/whatif.py` is not started: C has no route or panel for it | integration, C |
@@ -36,4 +38,4 @@ Approvals expire in simulated time: at `--speed 5` an operator has a fifth of th
 The React console was not tried; only the API behind it. `ui/dist` is not built, so the console address
 answers 404 until someone builds the UI (`ui/package.json`).
 
-The end-to-end test uses a stand-in look-ahead for the reason above.
+The end-to-end test uses a stand-in look-ahead.
