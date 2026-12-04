@@ -233,5 +233,9 @@ Every decision taken in chat about C's slice, newest last. Add a line here whene
 | 2026-12-04 | Fixtures no longer contain a plan; their fake decisions use the real coordinator's ids, and the UI mock mode uses the coordinator's saved plans. | Option 1 of Q7 (user choice). Option 2, a reacting fake chooser/Guard, was not chosen. |
 | 2026-12-04 | Chat decisions are recorded in this guide (Q&A plus this log). | User request. |
 | 2026-12-04 | Push `c/experience` to `origin` only; no merge, no PR. | User request. |
+| 2026-12-04 | Build the remaining planned tasks C10 (playbook and learning views) and C11 (demo director) now; leave fixes that need A/B merges (advisory shape, real-world scenario button, LLM-down banner, real SUMO runs) for later. | User request; design in spec §10. |
+| 2026-12-04 | C10 shows similar past episodes but does not yet turn them into `origin="playbook"` plan options; the "Promote?" button stays disabled until B11 exists. | Smaller option named in spec §10.1. |
+| 2026-12-04 | C11 demo reset clears trace, approval cards, live state and coordinator counters, so repeated runs give the same ids (also fixes the trace pile-up). Screen recording is manual (Win+Alt+R or OBS), documented in `docs/demo/script.md`. | Spec §10.2. |
+| 2026-12-04 | New config keys `paths.playbook_db` and `demo.steps` (the 5-minute storyboard) were added up front so the two parallel agents never edit the same file. | Same split rule as before. |
 
 Open items still to decide or fix are tracked in `tasks/todo.md` (outside the repo) and in Q1/Q7 above: the duplicate `obs.advisory` shape with A, the trace database piling up across runs, the LLM provider list, and the contract additions to agree with A and B.
