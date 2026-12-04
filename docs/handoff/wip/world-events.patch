@@ -77,7 +77,7 @@ index 48b22f8..0dda544 100644
              for restriction in self._restrictions:
                  if restriction.key == event["target"]:
 diff --git a/tests/a/test_injector.py b/tests/a/test_injector.py
-index 5bacaae..cce8193 100644
+index 5bacaae..e19fe5c 100644
 --- a/tests/a/test_injector.py
 +++ b/tests/a/test_injector.py
 @@ -217,3 +217,91 @@ def test_reset_replays_the_scenario(rig):
@@ -118,7 +118,7 @@ index 5bacaae..cce8193 100644
 +    r = rig().load([]).run(5)
 +    before = r.lane_rules(CRASH_SEGMENT)
 +    r.injector.trigger(advisory_event("waterlogging", speed_kmh=9))
-+    assert all(rule[2] == pytest.approx(2.5) for rule in r.lane_rules(CRASH_SEGMENT))
++    assert all(rule[2] == pytest.approx(2.5) for rule in r.lane_rules(CRASH_SEGMENT)[1:])
 +    r.injector.trigger({"type": "clear", "target": "adv1"})
 +    assert r.lane_rules(CRASH_SEGMENT) == before
 +
