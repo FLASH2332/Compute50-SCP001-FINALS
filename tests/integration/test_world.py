@@ -86,3 +86,13 @@ def test_twin_runs_beside_the_live_world():
         heard.wait(lambda m: m.type == "twin.kpi", seconds=120)
     finally:
         live.stop()
+
+
+def test_scenario_report_and_advisory_events_work_through_trigger(running):
+    live, heard = running
+    live.trigger({"type": "report", "id": "rep-t1", "text": "water on the road", "sender": "t"})
+    live.trigger({"type": "advisory", "id": "adv-t1", "segment": SEGMENT, "kind": "closure", "text": "police"})
+    report = heard.wait(lambda m: m.type == "obs.report")
+    assert (report.report_id, report.source, report.channel) == ("rep-t1", "world", "scenario")
+    found = heard.wait(lambda m: m.type == "context.restriction" and m.segment_id == SEGMENT)
+    assert found.kind == "closure" and found.active

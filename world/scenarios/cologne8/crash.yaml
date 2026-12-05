@@ -1,0 +1,6 @@
+# Crash, then cleared. `at` is seconds after the start. Segment ids from cologne8 (world/net_loader.py).
+seed: 2
+profile: net:cologne8
+events:
+  - {at: 120, type: "crash", id: "crash1", segment: "-186623965#16", position: 0.7, lanes: 1}
+  - {at: 600, type: "clear", target: "crash1"}

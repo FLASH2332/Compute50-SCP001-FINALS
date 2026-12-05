@@ -20,10 +20,10 @@ CONFLICTS_EVERY_S = SETTINGS["conflicts_every_s"]
 PROBE_QUALITY = 0.5
 
 
-def _detectors():
+def _detectors(detectors_file=DETECTORS_FILE):
     """segment id -> (area detector ids, loop ids, detector length in km)."""
     found = {}
-    for element in ET.parse(DETECTORS_FILE).getroot():
+    for element in ET.parse(detectors_file).getroot():
         segment = element.get("lane").rsplit("_", 1)[0]
         entry = found.setdefault(segment, ([], [], []))
         if element.tag == "laneAreaDetector":
@@ -37,13 +37,15 @@ def _detectors():
 class Sensors:
     """Faults are keyed by segment id: one detector group per segment."""
 
-    def __init__(self, publish, seed=0, probe_share=None, ttc_threshold_s=None):
+    def __init__(self, publish, seed=0, probe_share=None, ttc_threshold_s=None, net_file=NET_FILE,
+                 detectors_file=DETECTORS_FILE):
+        """`net_file` and `detectors_file` name another network (see world/net_loader.py)."""
         self._publish = publish
         self._seed = seed
         self._probe_share = SETTINGS["probe_share"] if probe_share is None else probe_share
         self._threshold = SETTINGS["ttc_threshold_s"] if ttc_threshold_s is None else ttc_threshold_s
-        self._detectors = _detectors()
-        net = sumolib.net.readNet(str(NET_FILE))
+        self._detectors = _detectors(detectors_file)
+        net = sumolib.net.readNet(str(net_file))
         self._free_speed = {e.getID(): e.getSpeed() for e in net.getEdges()}
         self.detected = list(self._detectors)
         self._upstream = {s: self._chain(net, s) for s in self._detectors}

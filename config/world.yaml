@@ -37,8 +37,16 @@ demand:
     am_peak: {start: 30600, period_s: 1.0}
     pm_peak: {start: 64800, period_s: 1.1}
     school_exit: {start: 54000, period_s: 1.4}
-  # Assumed vehicle shares, not measured.
-  mix: {two_wheeler: 0.45, auto: 0.15, car: 0.30, bus: 0.04, truck: 0.06}
+  # REAL: UVH-26 class shares, Bengaluru-wide, not Silk Board-specific (data/real/vehicle_mix.py).
+  # Bicycle and "other" are left out. The bus share covers all buses: BMTC buses below are
+  # scheduled from the real timetable and taken out of the randomly generated bus share.
+  mix: {two_wheeler: 0.4792, auto: 0.1678, car: 0.2234, bus: 0.0325, truck: 0.0971}
+  # Scheduled BMTC buses (data/real/bmtc.py, world/bus_demand.py). Timetables REAL (BMTC app via
+  # Vonter/bmtc-gtfs, known errors); the dwell time and stop geometry are ASSUMED.
+  buses:
+    dwell_s: 20
+    stop_length_m: 12
+    snap_radius_m: 40
 
 sublane_resolution_m: 0.8
 
@@ -133,3 +141,23 @@ context:
   school_windows: [["07:30", "09:00"], ["14:30", "16:00"]]
   # used when OpenStreetMap has no tag (listed in assumed_fields)
   defaults: {surface: asphalt, lit: true, hgv_allowed: true}
+
+# Cameras (benchmark design 2.1-2.7). Every number here is ASSUMED, not measured.
+cameras:
+  range_m: 120               # assumed: a camera sees a point up to this far
+  fov_deg: 90                # assumed: total view, so +-45 degrees around the viewing direction
+  range_no_direction_m: 60   # assumed: a camera with no mapped direction sees only this far
+  latency_s: 10              # assumed: simulated seconds from an event to the camera's report
+  sample_step_m: 5           # spacing of the points checked along a segment shape
+  repeat_s: 5                # assumed: a camera repeats its report this often while the event lasts
+  # Video mode (2.7)
+  video:
+    event_confidence_min: 0.8   # assumed: a crash needs at least this; one stopped vehicle below it is a breakdown
+    minor_confidence_max: 0.9   # assumed: crash confidence under this is a minor crash (1 lane) ...
+    minor_stopped_max: 1        # assumed: ... or one stopped vehicle or fewer
+    pothole_confidence_min: 0.4 # assumed: a pothole box needs at least this confidence
+    pothole_duration_s: 3600    # assumed: how long a pothole restriction is announced
+  # Hand-placed demo cameras near Silk Board (source "placed")
+  placed:
+    - {id: cam-placed-1, lon: 77.6246, lat: 12.9174, direction_deg: 90, zone: traffic}
+    - {id: cam-placed-2, lon: 77.6229, lat: 12.9183, direction_deg: 180, zone: traffic}

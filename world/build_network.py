@@ -15,6 +15,7 @@ from pathlib import Path
 import sumo
 import sumolib
 
+from world.bus_demand import add_buses, bus_trips
 from world.network import (
     CONFIG, DETECTORS_FILE, FEATURES_FILE, NET_DIR, NET_FILE, PROFILES, VTYPES_FILE,
     junction_nodes, route_file,
@@ -176,14 +177,25 @@ def build_detectors():
     DETECTORS_FILE.write_text("<additional>\n" + "\n".join(lines) + "\n</additional>\n", encoding="utf-8")
 
 
+def mix_for(profile, scheduled):
+    """vType probabilities for the random trips: the mix, less the buses that are scheduled instead."""
+    demand = CONFIG["demand"]
+    mix = dict(demand["mix"])
+    random_trips = demand["duration_s"] / demand["profiles"][profile]["period_s"]
+    mix["bus"] = max(0.0, (mix["bus"] * (random_trips + scheduled) - scheduled) / random_trips)
+    total = sum(mix.values())
+    return {name: round(share / total, 4) for name, share in mix.items()}
+
+
 def build_demand():
     demand = CONFIG["demand"]
-    shares = " ".join(str(demand["mix"][name]) for name in VTYPES)
     types = "".join(f'    <vType id="{name}" {attrs}/>\n' for name, attrs in VTYPES.items())
-    VTYPES_FILE.write_text(
-        f'<additional>\n{types}    <vTypeDistribution id="mix" vTypes="{" ".join(VTYPES)}" probabilities="{shares}"/>\n</additional>\n',
-        encoding="utf-8",
-    )
+    scheduled = {name: bus_trips(PROFILES[name], demand["duration_s"])[0] for name in demand["profiles"]}
+    distributions = ""
+    for name in demand["profiles"]:
+        shares = " ".join(str(mix_for(name, len(scheduled[name]))[t]) for t in VTYPES)
+        distributions += f'    <vTypeDistribution id="mix_{name}" vTypes="{" ".join(VTYPES)}" probabilities="{shares}"/>\n'
+    VTYPES_FILE.write_text(f"<additional>\n{types}{distributions}</additional>\n", encoding="utf-8")
     for name, profile in demand["profiles"].items():
         with tempfile.TemporaryDirectory() as folder:
             subprocess.run(
@@ -191,12 +203,14 @@ def build_demand():
                  "-n", NET_FILE, "-o", Path(folder) / "trips.xml", "-r", route_file(name),
                  "-b", str(PROFILES[name]), "-e", str(PROFILES[name] + demand["duration_s"]),
                  "-p", str(profile["period_s"]), "--seed", str(demand["seed"]),
-                 "--additional-files", VTYPES_FILE, "--trip-attributes", 'type="mix"',
+                 "--additional-files", VTYPES_FILE, "--trip-attributes", f'type="mix_{name}"',
                  "--fringe-factor", "10", "--min-distance", "500", "--validate"],
                 check=True, cwd=folder,
             )
         strip_comments(route_file(name))
         drop_vtypes(route_file(name))  # loaded from VTYPES_FILE instead
+        buses = add_buses(route_file(name), PROFILES[name], demand["duration_s"])
+        print(f"{name}: {buses[0]} scheduled BMTC buses on {buses[2]} route variants ({buses[1]} patterns not routable)")
 
 
 def main():

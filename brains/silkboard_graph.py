@@ -22,7 +22,7 @@ def load_silkboard_graph(
     net_xml_gz: str | Path | None = None,
     controlled_junction_ids: set[str] | None = None,
 ) -> SilkBoardGraph:
-    """Parse normal road edges & topology from `silkboard.net.xml.gz`."""
+    """Parse normal road edges & topology from `silkboard.net.xml.gz`, or any SUMO net (.net.xml or .gz)."""
     if net_xml_gz is None:
         net_xml_gz = (
             Path(__file__).resolve().parent.parent
@@ -31,7 +31,8 @@ def load_silkboard_graph(
             / "silkboard.net.xml.gz"
         )
 
-    with gzip.open(Path(net_xml_gz), "rb") as f:
+    net_xml_gz = Path(net_xml_gz)
+    with (gzip.open(net_xml_gz, "rb") if net_xml_gz.suffix == ".gz" else open(net_xml_gz, "rb")) as f:
         root = ET.parse(f).getroot()
 
     edges: list[RoadEdge] = []
@@ -66,3 +67,8 @@ def load_silkboard_graph(
         upstream_map=upstream_map,
         segment_to_junction=segment_to_junction,
     )
+
+
+# Any network, not only Silk Board's: see world/net_loader.py
+NetworkGraph = SilkBoardGraph
+load_network_graph = load_silkboard_graph

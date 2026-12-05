@@ -1,0 +1,5 @@
+# Ambulance across the network. `at` is seconds after the start. Segment ids from ingolstadt21 (world/net_loader.py).
+seed: 2
+profile: net:ingolstadt21
+events:
+  - {at: 120, type: "ambulance", id: "amb1", from: "124812856#0", to: "-315358244", priority: 1}

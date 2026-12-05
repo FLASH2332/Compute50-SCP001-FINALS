@@ -1,0 +1,50 @@
+{
+ "clip_id": "crash-01",
+ "kind": "crash",
+ "file": "crash-01.jpg",
+ "credit": "Frame from justjuu/traffic-accident-cctv-object-detection (Hugging Face), via Roboflow Universe 'Accident and Non-accident label Image Dataset'",
+ "source": "Hugging Face dataset justjuu/traffic-accident-cctv-object-detection (frames of the Roboflow Universe set 'Accident and Non-accident label Image Dataset')",
+ "licence": "CC0-1.0 as declared on the Hugging Face card; the upstream Roboflow licence and the origin of the CCTV frames could not be checked (Roboflow is not reachable from here)",
+ "redistribute": false,
+ "model": {
+  "crash": {
+   "name": "tiya1012/vit-accident-image",
+   "revision": "4cd33aad5cae7b044bf28f4396d46dcad6444473",
+   "licence": "Apache-2.0",
+   "note": "ViT-base fine-tuned on the Kaggle \"Accident Detection from CCTV Footage\" set. Used as is. Its card gives test accuracy 0.94 on its own data; we do not claim any accuracy for our clips. Label order is not in its config; the accident index (1) was fixed by checking our own labelled frames (index 0 scored 3 of 4 crash frames low and all normal and pothole frames high, index 1 the reverse). No threshold was tuned."
+  },
+  "vehicles": {
+   "name": "iisc-aim/UVH-26 (UVH-26-MV-YOLOv11-S)",
+   "revision": "4a22412775adb6f97f22735647afee976b4638a0",
+   "licence": "Apache-2.0 (weights), CC BY 4.0 (dataset); cite arXiv:2511.02563",
+   "note": "Bengaluru CCTV vehicle detector, set up by A4 (README, \"Vision setup\")."
+  },
+  "pothole": null
+ },
+ "frames": 1,
+ "fps": null,
+ "per_frame": [
+  {
+   "frame": 0,
+   "crash_probability": 0.9838,
+   "counts_by_class": {
+    "Truck": 1
+   },
+   "stopped_vehicles": null,
+   "pothole_boxes": null,
+   "size": [
+    640,
+    640
+   ]
+  }
+ ],
+ "summary": {
+  "crash_confidence": 0.9838,
+  "counts_by_class": {
+   "Truck": 1
+  },
+  "stopped_vehicles": null,
+  "pothole_boxes": null,
+  "pothole_confidence": null
+ }
+}
