@@ -215,7 +215,7 @@ class BrainBridge:
 class System:
     """Everything wired and running. `close()` it."""
 
-    live = bus = _timeouts = None
+    live = bus = _timeouts = trace = playbook = None
 
     async def start(self, args, cfg, factories=None, evaluator=None, clock=None, paced=True, world_factory=None):
         """`evaluator` replaces the real look-ahead (B's Evaluator interface), for tests.
@@ -292,6 +292,9 @@ class System:
             await asyncio.to_thread(self.live.stop)
         if self.bus:
             self.bus.close()
+        for store in (self.trace, self.playbook):  # an open SQLite file can't be deleted on Windows
+            if store:
+                store.db.close()
 
 
 def parse_args(argv=None):
