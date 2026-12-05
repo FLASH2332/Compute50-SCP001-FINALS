@@ -20,6 +20,7 @@ export function App({ mock }: { mock?: string | null }) {
     <div className="app">
       <Header s={s} />
       <KpiStrip s={s} />
+      <Tabs s={s} console={
       <main className="main">
         <div className="stage">
           <MapView s={s} cameras={cameras} selectedCamera={cam} onPickCamera={setCam} />
@@ -39,7 +40,7 @@ export function App({ mock }: { mock?: string | null }) {
           <LivePanel />
         </div>
       </main>
-      <Tabs s={s} />
+      } />
     </div>
   )
 }

@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
+import { pending } from '../core/cards'
 import type { State } from '../core/store'
 import { dispatch } from '../core/store'
 import { api } from '../core/api'
@@ -12,7 +14,7 @@ import { LearningTab } from '../learning/LearningTab'
 import { SimilarEpisodes } from '../learning/SimilarEpisodes'
 import { DemoPanel } from '../demo/DemoPanel'
 
-const TABS = ['Timeline', 'Decision card', 'Reports', 'Forecast', 'Learning', 'Demo'] as const
+const TABS = ['Console', 'Timeline', 'Decision card', 'Reports', 'Forecast', 'Learning', 'Demo'] as const
 type Tab = (typeof TABS)[number]
 
 const GLYPH: Record<string, string> = { 'event.incident': '⚑', 'intervention.proposal': '✎', 'intervention.plan': '▤', 'decision.guarded': '🛡', 'exec.command': '▶', 'exec.result': '✓', 'outcome.measure': '≈', 'operator.response': '☺', 'obs.parsed_report': '✉', 'system.mode': '⚙' }
@@ -38,8 +40,11 @@ function useTrace(cid: string | undefined, tick: number) {
   return { trace, exp, loading }
 }
 
-export function Tabs({ s }: { s: State }) {
-  const [tab, setTab] = useState<Tab>('Timeline')
+/** Tab bar at the top; each tab is a full view. `console` (map + approvals rail) stays mounted while hidden
+ *  so the map keeps its position and zoom. */
+export function Tabs({ s, console: consoleView }: { s: State; console: ReactNode }) {
+  const [tab, setTab] = useState<Tab>('Console')
+  const waiting = pending(s.approvals).length
   const [onlySelected, setOnlySelected] = useState(false)
   const incs = Object.values(s.incidents)
   const cid = s.selectedCid ?? incs[incs.length - 1]?.incident_id
@@ -55,9 +60,13 @@ export function Tabs({ s }: { s: State }) {
   }
 
   return (
-    <section className="tabs" aria-label="Details">
-      <div className="tabbar" role="tablist">
-        {TABS.map(t => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>{t}</button>)}
+    <>
+      <div className="tabbar" role="tablist" aria-label="Views">
+        {TABS.map(t => (
+          <button key={t} role="tab" aria-selected={tab === t} aria-controls={`view-${t}`} onClick={() => setTab(t)}>
+            {t}{t === 'Console' && waiting > 0 && <span className="tab-count" aria-label={`${waiting} approvals waiting`}>{waiting}</span>}
+          </button>
+        ))}
         <span className="spacer" style={{ flex: 1 }} />
         {incs.length > 0 && (
           <label className="dim">Incident{' '}
@@ -67,7 +76,8 @@ export function Tabs({ s }: { s: State }) {
           </label>
         )}
       </div>
-      <div className="tabbody">
+      <div className="view view-console" id="view-Console" role="tabpanel" hidden={tab !== 'Console'}>{consoleView}</div>
+      {tab !== 'Console' && <div className="view tabbody" id={`view-${tab}`} role="tabpanel">
         {tab === 'Timeline' && (
           <>
             <label className="dim"><input type="checkbox" checked={onlySelected} onChange={e => setOnlySelected(e.target.checked)} /> only the selected incident</label>
@@ -81,7 +91,7 @@ export function Tabs({ s }: { s: State }) {
         {tab === 'Forecast' && <ForecastChart s={s} />}
         {tab === 'Learning' && <LearningTab />}
         {tab === 'Demo' && <DemoPanel />}
-      </div>
-    </section>
+      </div>}
+    </>
   )
 }

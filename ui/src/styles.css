@@ -13,7 +13,7 @@
   --sign: #1F5FAE;      /* signboard blue: header only */
   --sign-ink: #8DB8F2;  /* focus, links, SIM */
   --red: #E5484D; --amber: #F5A524; --green: #30A46C;
-  --header-h: 48px; --kpi-h: 58px; --drawer-h: 248px; --rail-w: 384px;
+  --header-h: 48px; --kpi-h: 58px; --tabbar-h: 40px; --rail-w: 384px;
   --r: 6px;
   font-family: 'Overpass', 'Segoe UI', system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
@@ -36,7 +36,11 @@ h4 { font-size: 14px; font-weight: 600; }
 kbd { font: inherit; font-size: 11px; font-weight: 600; background: var(--asphalt); border: 1px solid var(--lane); border-radius: 3px; padding: 0 4px; margin-left: 4px; color: var(--dim); }
 
 /* page grid: fixed rows, the map takes what is left */
-.app { display: grid; grid-template-rows: var(--header-h) var(--kpi-h) minmax(0, 1fr) var(--drawer-h); height: 100%; overflow: hidden; }
+.app { display: grid; grid-template-rows: var(--header-h) var(--kpi-h) var(--tabbar-h) minmax(0, 1fr); height: 100%; overflow: hidden; }
+/* one view at a time fills the last row; the console stays mounted (hidden) so the map keeps its state */
+.view { min-height: 0; min-width: 0; }
+.view[hidden] { display: none !important; }
+.view-console { display: grid; }
 .main { display: grid; grid-template-columns: minmax(0, 1fr) var(--rail-w); min-height: 0; }
 .stage { position: relative; min-height: 0; min-width: 0; }
 
@@ -115,14 +119,14 @@ kbd { font: inherit; font-size: 11px; font-weight: 600; background: var(--asphal
 .urgent { color: var(--red); font-weight: 600; }
 .standing { background: rgba(48,164,108,.14); border: 1px solid var(--green); border-radius: var(--r); padding: 6px 10px; }
 
-/* bottom drawer */
-.tabs { display: flex; flex-direction: column; min-height: 0; background: var(--kerb); border-top: 1px solid var(--lane); }
-.tabbar { display: flex; align-items: flex-end; gap: 2px; padding: 0 10px; border-bottom: 1px solid var(--lane); min-height: 38px; }
-.tabbar button[role=tab] { background: transparent; border: 0; border-bottom: 3px solid transparent; border-radius: 0; padding: 8px 12px 6px; color: var(--dim); }
+/* view tabs, under the KPI rail */
+.tabbar { display: flex; align-items: stretch; gap: 2px; padding: 0 10px; background: var(--kerb); border-bottom: 1px solid var(--lane); overflow-x: auto; white-space: nowrap; }
+.tabbar button[role=tab] { background: transparent; border: 0; border-bottom: 3px solid transparent; border-radius: 0; padding: 0 14px; color: var(--dim); display: flex; align-items: center; gap: 6px; }
 .tabbar button[role=tab]:hover { color: var(--white); }
 .tabbar button[aria-selected=true] { color: var(--white); border-bottom-color: var(--sign-ink); }
-.tabbar label { align-self: center; display: flex; gap: 6px; align-items: center; }
-.tabbody { flex: 1; overflow: auto; padding: 10px 14px; min-height: 0; }
+.tabbar label { align-self: center; display: flex; gap: 6px; align-items: center; margin-left: auto; }
+.tab-count { background: var(--amber); color: #1A1D21; border-radius: 9px; padding: 0 6px; font-size: 11px; font-weight: 800; line-height: 16px; }
+.tabbody { overflow: auto; padding: 14px 18px; }
 
 /* timeline */
 .tl { list-style: none; padding: 0; margin: 0; }
@@ -153,14 +157,13 @@ kbd { font: inherit; font-size: 11px; font-weight: 600; background: var(--asphal
 .modal textarea { min-height: 72px; }
 
 /* smaller screens: projector at 1280 and laptops */
-@media (max-width: 1280px) { :root { --rail-w: 340px; --drawer-h: 220px; } .header h1 { font-size: 16px; } .kpi-value { font-size: 19px; } }
-@media (max-height: 800px) { :root { --drawer-h: 190px; --kpi-h: 54px; } }
+@media (max-width: 1280px) { :root { --rail-w: 340px; } .header h1 { font-size: 16px; } .kpi-value { font-size: 19px; } }
+@media (max-height: 800px) { :root { --kpi-h: 54px; } }
 @media (max-width: 960px) {
   .app { height: auto; overflow: visible; grid-template-rows: auto auto auto auto; }
   .header { flex-wrap: wrap; padding: 6px 12px; }
   .main { grid-template-columns: 1fr; grid-template-rows: 60vh auto; }
   .rail { border-left: 0; border-top: 1px solid var(--lane); }
   .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); height: auto; }
-  .tabs { min-height: 320px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

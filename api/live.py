@@ -8,6 +8,7 @@ and no values. At most one poll per `live_data.min_interval_s` (15 min), whateve
 import threading
 import time
 from datetime import datetime, timezone
+from types import SimpleNamespace
 
 from fastapi import APIRouter
 
@@ -21,6 +22,19 @@ CAVEATS = [
     "Live values are now; the simulation shows its own profile's time of day.",
     "The simulation is not calibrated to these readings.",
 ]
+
+
+_NO_DATA = {"speed_mps": None, "quality": 0.0, "last_update": float("-inf"), "density": None}
+
+
+def as_models(road_state):
+    """road.state as `_sim_speed` reads it: attributes, not dicts.
+
+    The live world publishes A's RoadState models; fixture replay (run.py --world=fake) publishes plain
+    dicts, which made every /api/live/speeds call fail once TomTom returned readings."""
+    segments = {k: SimpleNamespace(**{**_NO_DATA, **v}) if isinstance(v, dict) else v
+                for k, v in road_state.segments.items()}
+    return SimpleNamespace(segments=segments, ts_sim=road_state.ts_sim)
 
 
 def router(controls, cfg, fetch=live_data.http_fetch, clock=time.time, key=None, net=None) -> APIRouter:
@@ -40,7 +54,7 @@ def router(controls, cfg, fetch=live_data.http_fetch, clock=time.time, key=None,
     def sim_kmh(segment_id):
         bus = getattr(controls, "bus", None)
         latest = bus.latest("road.state") if bus is not None else None
-        speed = live_data._sim_speed([latest], segment_id) if latest is not None else None
+        speed = live_data._sim_speed([as_models(latest)], segment_id) if latest is not None else None
         return None if speed is None else round(speed * 3.6, 1)
 
     def refresh():

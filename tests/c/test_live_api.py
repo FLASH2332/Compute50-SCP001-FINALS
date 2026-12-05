@@ -67,3 +67,12 @@ def test_sim_speed_from_bus(monkeypatch):
     bus = types.SimpleNamespace(latest=lambda t: state)
     body = client("k", lambda u, t: reply(30), lambda: 0, monkeypatch, bus=bus).get("/api/live/speeds").json()
     assert body["roads"][0]["sim_kmh"] == 18.0 and body["roads"][1]["sim_kmh"] is None
+
+
+def test_sim_speed_from_replayed_fixture(monkeypatch):
+    # fixture replay (run.py --world=fake) puts plain dicts on the bus, not A's RoadState models
+    seg = {"speed_mps": 5.0, "quality": 1.0, "last_update": 10.0, "density": 1.0, "los": "C"}
+    state = types.SimpleNamespace(segments={"a": seg, "b": {"quality": 1.0}}, ts_sim=10.0)
+    bus = types.SimpleNamespace(latest=lambda t: state)
+    body = client("k", lambda u, t: reply(30), lambda: 0, monkeypatch, bus=bus).get("/api/live/speeds").json()
+    assert body["roads"][0]["sim_kmh"] == 18.0 and body["roads"][1]["sim_kmh"] is None
