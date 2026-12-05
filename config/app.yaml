@@ -11,15 +11,16 @@ coordinator:
   school_windows: [[27000, 32400], [52200, 57600]]   # 07:30-09:00, 14:30-16:00 in sim seconds of day
 llm:
   mode: "off"                          # off | cache | live (run.py --llm overrides)
-  deadline_s: 6                       # whole call incl. retries and fallbacks
-  attempt_timeout_s: 4
+  deadline_s: 20                      # whole call incl. retries and fallbacks (a local model on this laptop needs more than 6 s)
+  attempt_timeout_s: 15
   retries_per_model: 1
   backoff_base_s: 0.25
   backoff_max_s: 2
-  providers: []                       # ordered; entries skipped when their key env var is unset
-  # - {name: groq, kind: openai_compat, base_url: https://api.groq.com/openai/v1, model: <id>, api_key_env: GROQ_API_KEY}
+  providers:                          # tried in this order; `api_key_env` is the NAME of a variable in .env, never the key
+    - {name: ollama, kind: openai_compat, base_url: http://localhost:11434/v1, model: "llama3.1:8b-instruct-q4_K_M", api_key_env: OLLAMA_API_KEY, keyless: true}   # local; no key needed
+    - {name: groq, kind: openai_compat, base_url: https://api.groq.com/openai/v1, model: llama-3.3-70b-versatile, api_key_env: GROQ_API_KEY}
+    - {name: groq-fast, kind: openai_compat, base_url: https://api.groq.com/openai/v1, model: llama-3.1-8b-instant, api_key_env: GROQ_API_KEY}
   # - {name: openrouter, kind: openai_compat, base_url: https://openrouter.ai/api/v1, model: <id>, api_key_env: OPENROUTER_API_KEY}
-  # - {name: ollama, kind: openai_compat, base_url: http://localhost:11434/v1, model: "qwen3:8b-q4_K_M", api_key_env: OLLAMA_API_KEY, keyless: true}   # local; no key needed (placeholder sent when the env var is unset)
   # - {name: anthropic, kind: anthropic, base_url: https://api.anthropic.com, model: <id>, api_key_env: ANTHROPIC_API_KEY}
 bench_llm:                            # local-model benchmark only (bench/llm_compare.py); the running system never reads this
   backend: ollama                     # OpenAI-compatible server
