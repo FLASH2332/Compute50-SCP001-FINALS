@@ -1,20 +1,21 @@
 import { useEffect, useState } from 'react'
 import { useStore } from './core/store'
+import type { State } from './core/store'
 import { api } from './core/api'
+import { pending } from './core/cards'
 import type { Camera, Clip } from './types'
-import { LivePanel } from './components/LivePanel'
-import { VideoPanel } from './components/VideoPanel'
 import { Header } from './components/Header'
-import { KpiStrip } from './components/Kpi'
-import { MapView } from './components/MapView'
-import { ApprovalColumn } from './components/ApprovalColumn'
-import { Tabs } from './components/Tabs'
+import type { Page } from './components/Header'
+import { ControlPage } from './pages/ControlPage'
+import { IncidentsPage } from './pages/IncidentsPage'
+import { ReportsPage } from './pages/ReportsPage'
+import { InsightsPage } from './pages/InsightsPage'
+import { DemoPage } from './pages/DemoPage'
 
-export function App({ mock }: { mock?: string | null }) {
-  const s = useStore()
+export function Console({ s, mock, initialPage = 'control' }: { s: State; mock?: string | null; initialPage?: Page }) {
+  const [page, setPage] = useState<Page>(initialPage)
   const [cameras, setCameras] = useState<Camera[]>([])
   const [clips, setClips] = useState<Clip[]>([])
-  const [cam, setCam] = useState<string | null>(null)
   useEffect(() => { void Promise.all([api.cameras(), api.clips()]).then(([a, b]) => { setCameras(a); setClips(b) }).catch(() => {}) }, [s.net])
   return (
     <div className="app">
@@ -24,17 +25,17 @@ export function App({ mock }: { mock?: string | null }) {
         </div>
       )}
       {mock && <div className="banner banner-mock">MOCK MODE ({mock}): recorded fixture, not live data</div>}
-      <Header s={s} />
-      <KpiStrip s={s} />
-      <main className="main">
-        <MapView s={s} cameras={cameras} selectedCamera={cam} onPickCamera={setCam} />
-        <aside className="side" aria-label="Live and video">
-          <LivePanel />
-          <VideoPanel key={s.run} cameras={cameras} clips={clips} selected={cam} onSelect={setCam} />
-        </aside>
-        <ApprovalColumn key={s.run} s={s} />
-      </main>
-      <Tabs s={s} />
+      <Header s={s} page={page} onPage={setPage} waiting={pending(s.approvals).length} />
+      {/* always mounted: approval cards keep their state while another page is open */}
+      <ControlPage s={s} hidden={page !== 'control'} />
+      {page === 'incidents' && <IncidentsPage s={s} />}
+      {page === 'reports' && <ReportsPage s={s} />}
+      {page === 'insights' && <InsightsPage s={s} />}
+      {page === 'demo' && <DemoPage key={s.run} s={s} cameras={cameras} clips={clips} />}
     </div>
   )
+}
+
+export function App({ mock }: { mock?: string | null }) {
+  return <Console s={useStore()} mock={mock} />
 }

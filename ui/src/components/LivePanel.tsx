@@ -4,9 +4,11 @@ import type { LiveSpeeds } from '../types'
 import { Tag } from './bits'
 
 export const REFRESH_MS = 15 * 60 * 1000
+// one function for every render: an inline default would restart the loading effect each time
+const wallClock = () => Date.now()
 
 /** Real (TomTom) speed beside simulated speed. Values stay in this component: nothing is stored. */
-export function LivePanel({ now = () => Date.now() }: { now?: () => number }) {
+export function LivePanel({ now = wallClock }: { now?: () => number }) {
   const [data, setData] = useState<LiveSpeeds | null>(null)
   const [busy, setBusy] = useState(false)
   const lastAsk = useRef<number | null>(null)

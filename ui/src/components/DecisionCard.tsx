@@ -1,5 +1,6 @@
 import type { Trace } from '../types'
 import { Tag } from './bits'
+import { actionName, ruleName, statusName, tierName } from '../core/words'
 
 export interface Explanation { text: string; source: string }
 
@@ -19,7 +20,7 @@ export function DecisionCard({ trace, explanation, loadingExplanation }: { trace
       <section>
         <h4>1. Trigger</h4>
         {trace.trigger
-          ? <div>{trace.trigger.kind} on {trace.trigger.segment_id}: first seen as {trace.trigger.status}, confidence {pct(trace.trigger.confidence)} <Tag p={trace.trigger.provenance ?? 'SIM'} /></div>
+          ? <div>{trace.trigger.kind} on {trace.trigger.segment_id}: first seen as {statusName(trace.trigger.status)}, confidence {pct(trace.trigger.confidence)} <Tag p={trace.trigger.provenance ?? 'SIM'} /></div>
           : <div className="dim">No trigger recorded yet</div>}
       </section>
 
@@ -41,7 +42,7 @@ export function DecisionCard({ trace, explanation, loadingExplanation }: { trace
                 <td><b>{o.label ?? o.option_id}</b> <span className={`chip ${o.origin ?? 'rules'}`}>{o.origin ?? 'rules'}</span></td>
                 <td>{o.score?.total != null ? `score ${o.score.total}` : 'not scored'}</td>
                 <td>{o.eval ? `${o.eval.delay_s}s delay, ${o.eval.queue_veh} queued` : 'not simulated'}</td>
-                <td>{(o.blocked_by ?? []).map(r => <span key={r} className="chip blocked">✕ blocked by {r}</span>)}</td>
+                <td>{(o.blocked_by ?? []).map(r => <span key={r} className="chip blocked">✕ blocked by {r}{ruleName(r) === r ? '' : ` (${ruleName(r)})`}</span>)}</td>
               </tr>
             ))}
           </tbody></table>
@@ -50,12 +51,12 @@ export function DecisionCard({ trace, explanation, loadingExplanation }: { trace
       </section>
 
       <section>
-        <h4>4. Constraints checked</h4>
+        <h4>4. Constraints (safety rules)</h4>
         {trace.guarded?.actions?.length ? (
           <table><tbody>
             {trace.guarded.actions.map(a => (
-              <tr key={a.action.action_id}><th>{a.action.kind} [{a.tier}]</th><td>
-                {(a.checks ?? []).map(c => <span key={c.rule_id} className={`chip ${c.passed ? '' : 'blocked'}`} title={c.detail}>{c.passed ? '✓' : '✕'} {c.rule_id}{c.margin != null ? ` margin ${c.margin}` : ''}{c.detail ? ` (${c.detail})` : ''}</span>)}
+              <tr key={a.action.action_id}><th>{actionName(a.action.kind)}: {tierName(a.tier)} <small className="code">{a.action.kind}</small></th><td>
+                {(a.checks ?? []).map(c => <span key={c.rule_id} className={`chip ${c.passed ? '' : 'blocked'}`} title={c.detail}>{c.passed ? '✓' : '✕'} {ruleName(c.rule_id)} <small className="code">{c.rule_id}</small>{c.margin != null ? ` margin ${c.margin}` : ''}{c.detail ? ` (${c.detail})` : ''}</span>)}
               </td></tr>
             ))}
           </tbody></table>

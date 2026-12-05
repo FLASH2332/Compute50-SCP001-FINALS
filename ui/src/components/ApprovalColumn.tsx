@@ -6,6 +6,7 @@ import { api } from '../core/api'
 import { createSubmitter, reasonOk } from '../core/cards'
 import { countdown, fmtCountdown } from '../core/time'
 import { getOperator, Modal, Tag } from './bits'
+import { actionName, measureLine, plainText, tierName } from '../core/words'
 
 const useNow = (ms = 1000) => {
   const [n, setN] = useState(Date.now())
@@ -18,8 +19,8 @@ const num = (v: unknown) => (typeof v === 'number' ? Math.round(v * 10) / 10 : S
 
 const fmtImpact = (impact: Record<string, any> | null | undefined) => {
   if (!impact) return 'not yet estimated'
-  return Object.entries(impact).map(([k, v]) => (
-    <div key={k} className="impact-line">{`${words(k)}: ${v && typeof v === 'object' ? Object.entries(v).map(([a, b]) => `${words(a)} ${num(b)}`).join(', ') : num(v)}`}</div>
+  return Object.entries(impact).filter(([, v]) => v != null).map(([k, v]) => (
+    <div key={k} className="impact-line">{typeof v === 'object' ? `${words(k)}: ${Object.entries(v).map(([a, b]) => `${words(a)} ${num(b)}`).join(', ')}` : measureLine(k, num(v))}</div>
   ))
 }
 
@@ -37,7 +38,7 @@ export function ApprovalCard({ card, offset, nowMs }: { card: Card; offset: numb
 
   const submit = useRef(createSubmitter(async (response: string, action_ids: string[], why?: string) => {
     const op = getOperator().trim()
-    if (!op) return { status: 400, body: { detail: 'Set your operator id in the header first' } }
+    if (!op) return { status: 400, body: { detail: 'Type your name at the top first' } }
     return api.respond({ decision_id: card.decision_id, action_ids, response, operator_id: op, ...(why ? { reason: why } : {}) })
   })).current
 
@@ -69,7 +70,7 @@ export function ApprovalCard({ card, offset, nowMs }: { card: Card; offset: numb
     <article className={`card${isPending ? '' : ' done'}`} tabIndex={0} onKeyDown={onKey} aria-label={`Approval ${card.what}`}>
       <header className="card-head">
         <div>
-          <h4>{card.what ?? 'Approval needed'}</h4>
+          <h4>{card.what ? plainText(card.what) : 'Approval needed'}</h4>
           <span className="card-urgency">{urgencyLabel(card.urgency)}</span>
         </div>
         {isPending && <span className={`countdown${left != null && left < 15 ? ' urgent' : ''}`} title="Time left to respond" aria-live="off">{fmtCountdown(left)}</span>}
@@ -79,12 +80,12 @@ export function ApprovalCard({ card, offset, nowMs }: { card: Card; offset: numb
         <dl>
           <dt>Where</dt><dd>{card.where ?? '-'}</dd>
           <dt>Why</dt><dd>{card.why ?? '-'}</dd>
-          <dt>Impact</dt><dd>{fmtImpact(card.impact)} <Tag p="SIM" /></dd>
-          <dt>Rules</dt><dd>{card.rules_passed ?? 0} checks passed</dd>
-          <dt>Confidence</dt><dd>{card.confidence == null ? 'n/a' : `${Math.round(card.confidence * 100)}%`} <Tag p="SYNTHETIC" /></dd>
+          <dt>Effect</dt><dd>{fmtImpact(card.impact)} <Tag p="SIM" /></dd>
+          <dt>Safety</dt><dd>{card.rules_passed ?? 0} checks passed</dd>
+          <dt>How sure</dt><dd>{card.confidence == null ? 'n/a' : `${Math.round(card.confidence * 100)}%`} <Tag p="SYNTHETIC" /></dd>
         </dl>
-        <div>{(card.actions ?? []).map(a => <span key={a.action_id} className="chip">{a.kind} [{a.tier}]{a.safe ? ' ✓ safe part' : ''}</span>)}</div>
-        <div className="timeout">On timeout: {card.on_timeout}</div>
+        <ul className="tl actions">{(card.actions ?? []).map(a => <li key={a.action_id}>{actionName(a.kind)}: {tierName(a.tier)}{a.safe ? ' (✓ safe part)' : ''} <small className="code">{a.kind}</small></li>)}</ul>
+        <div className="timeout">If nobody answers: {plainText(card.on_timeout)}</div>
         {!!card.attempts?.length && <div className="dim">Also tried by {card.attempts.map(a => a.operator_id).join(', ')}</div>}
         {isPending && (
           <div className="row card-actions">
@@ -116,7 +117,7 @@ function StandingForm({ decisionId, onDone }: { decisionId?: string; onDone: () 
   const [err, setErr] = useState('')
   const send = async () => {
     const op = getOperator().trim()
-    if (!op) return setErr('Set your operator id in the header first')
+    if (!op) return setErr('Type your name at the top first')
     if (!decisionId) return setErr('No decision seen yet to attach the grant to')
     if (!kinds.length) return setErr('Pick at least one action kind')
     if (!(mins > 0 && mins <= 120)) return setErr('Duration must be 1 to 120 minutes')
@@ -125,13 +126,13 @@ function StandingForm({ decisionId, onDone }: { decisionId?: string; onDone: () 
     if (r.status === 200) onDone(); else setErr(r.body?.detail ?? `Failed (${r.status})`)
   }
   return (
-    <Modal title="Standing approval (max 2 hours)" onClose={onDone}>
-      <fieldset><legend>Action kinds</legend>{KINDS.map(k => <label key={k}><input type="checkbox" checked={kinds.includes(k)} onChange={e => setKinds(e.target.checked ? [...kinds, k] : kinds.filter(x => x !== k))} />{k}</label>)}</fieldset>
+    <Modal title="Pre-approve actions (up to 2 hours)" onClose={onDone}>
+      <fieldset><legend>Which actions may run without asking</legend>{KINDS.map(k => <label key={k}><input type="checkbox" checked={kinds.includes(k)} onChange={e => setKinds(e.target.checked ? [...kinds, k] : kinds.filter(x => x !== k))} />{actionName(k)}</label>)}</fieldset>
       <label>Incident kinds (comma separated, blank = any)<input value={inc} onChange={e => setInc(e.target.value)} placeholder="crash, breakdown" /></label>
       <label>Area (blank = anywhere)<input value={area} onChange={e => setArea(e.target.value)} placeholder="corridor" /></label>
       <label>Duration, minutes (1 to 120)<input type="number" min={1} max={120} value={mins} onChange={e => setMins(Number(e.target.value))} /></label>
       {err && <span className="err">{err}</span>}
-      <div className="row"><button className="primary" onClick={send}>Grant</button><button onClick={onDone}>Cancel</button></div>
+      <div className="row"><button className="primary" onClick={send}>Pre-approve</button><button onClick={onDone}>Cancel</button></div>
     </Modal>
   )
 }
@@ -148,7 +149,7 @@ function StandingBanner({ st, offset, nowMs }: { st: Standing; offset: number; n
   }
   return (
     <div className="callout" role="status">
-      <b>Standing approval active</b> {(st.scope.kinds ?? []).join(', ') || 'any kind'}
+      <b>Pre-approved</b> {(st.scope.kinds ?? []).map(actionName).join(', ') || 'any action'}
       {st.scope.incident_kinds?.length ? `, incidents: ${st.scope.incident_kinds.join(', ')}` : ''}{st.scope.area ? `, area ${st.scope.area}` : ''}, expires in {fmtCountdown(left)}{' '}
       <button disabled={busy || left <= 0} onClick={revoke}>Revoke</button>
     </div>
@@ -165,7 +166,7 @@ export function ApprovalColumn({ s }: { s: State }) {
 
   const revert = async (id: string, decision: string | undefined) => {
     const op = getOperator().trim()
-    if (!op) return setRevErr('Set your operator id in the header first')
+    if (!op) return setRevErr('Type your name at the top first')
     if (!decision || reverted.has(id)) return
     setReverted(new Set(reverted).add(id))
     const r = await api.respond({ decision_id: decision, action_ids: [id], response: 'revert', operator_id: op, reason: 'operator revert' })
@@ -173,20 +174,21 @@ export function ApprovalColumn({ s }: { s: State }) {
   }
 
   return (
-    <aside className="approvals" aria-label="Approvals">
+    <aside className="approvals" aria-label="Needs your decision">
       <div className="column-head">
-        <h3>Approvals ({cards.filter(c => c.status === undefined || c.status === 'pending').length} pending)</h3>
-        <button onClick={() => setStanding(true)}>Standing approval…</button>
+        <h3>Needs your decision ({cards.filter(c => c.status === undefined || c.status === 'pending').length})</h3>
+        <button onClick={() => setStanding(true)} title="Let chosen actions run without asking, for a limited time">Pre-approve…</button>
       </div>
       {s.standing.map(st => <StandingBanner key={st.id} st={st} offset={s.offset} nowMs={nowMs} />)}
       {standing && <StandingForm decisionId={decisionId} onDone={() => setStanding(false)} />}
-      {!cards.length && <p className="dim">No approvals waiting. Actions that need a human appear here.</p>}
+      {!cards.length && <p className="dim">Nothing needs you right now. Actions that need approval appear here.</p>}
       {cards.map(c => <ApprovalCard key={c.decision_id} card={c} offset={s.offset} nowMs={nowMs} />)}
-      <h3 className="section">Active actions ({s.active.length})</h3>
+      <h3 className="section">Running now ({s.active.length})</h3>
+      {!s.active.length && <p className="dim">No actions are running.</p>}
       {revErr && <div className="err">{revErr}</div>}
       {s.active.map(a => (
-        <div key={a.action_id} className="active-row"><span className="ok">✓ {a.kind}</span><span className="dim id" title={a.action_id}>{a.action_id}</span>
-          <button disabled={reverted.has(a.action_id)} onClick={() => revert(a.action_id, a.decision_id)}>Revert</button></div>
+        <div key={a.action_id} className="active-row"><span className="ok">✓ {actionName(a.kind)}</span><span className="dim id" title={a.action_id}>{a.action_id}</span>
+          <button disabled={reverted.has(a.action_id)} onClick={() => revert(a.action_id, a.decision_id)}>Undo</button></div>
       ))}
     </aside>
   )

@@ -67,7 +67,7 @@ executor:
   reroutes_per_step: 5       # diversions are staggered
 
 evaluator:
-  timeout_s: 30              # wall-clock budget per option; over it the option is "timeout". Plan said 8; in the joined run two 600 s copies took 22.1 s (S05)
+  timeout_s: 15              # wall-clock budget per option; over it the option is "timeout" (plan: 8)
   max_workers: 4             # look-ahead copies running at once
   horizon_s: 600             # simulated seconds each option is played forward (plan: 600-900)
 

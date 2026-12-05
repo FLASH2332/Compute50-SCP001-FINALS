@@ -27,16 +27,26 @@ function Tile({ label, value, prov, stale }: { label: string; value: string; pro
   )
 }
 
+const prov = (s: State, t: string) => (s.latest[t]?.provenance ?? 'SIM') as string
+
+/** The three figures the control room needs at a glance. */
 export function KpiStrip({ s }: { s: State }) {
   const k = kpis(s)
-  const prov = (t: string) => (s.latest[t]?.provenance ?? 'SIM') as string
   return (
     <section className="kpis" aria-label="Key figures">
       <Tile label="Open incidents" value={String(k.open)} prov={Object.values(s.incidents)[0]?.provenance ?? 'SIM'} />
-      <Tile label="Pending approvals" value={String(k.approvals)} prov={prov('decision.guarded')} />
-      <Tile label="Active actions" value={String(k.active)} prov={prov('exec.result')} />
-      <Tile label="Mean corridor speed" value={k.mean == null ? 'no data' : `${k.mean.toFixed(1)} km/h`} prov={k.speedProv} stale={k.speedStale} />
-      <Tile label="Conflicts, last 5 min" value={String(k.conflicts)} prov={prov('intervention.plan')} />
+      <Tile label="Waiting for your decision" value={String(k.approvals)} prov={prov(s, 'decision.guarded')} />
+      <Tile label="Average road speed" value={k.mean == null ? 'no data' : `${k.mean.toFixed(1)} km/h`} prov={k.speedProv} stale={k.speedStale} />
+    </section>
+  )
+}
+
+export function InsightFigures({ s }: { s: State }) {
+  const k = kpis(s)
+  return (
+    <section className="kpis boxed" aria-label="Safety figures">
+      <Tile label="Near-misses in the last 5 minutes" value={String(k.conflicts)} prov={prov(s, 'intervention.plan')} />
+      <Tile label="Actions running" value={String(k.active)} prov={prov(s, 'exec.result')} />
     </section>
   )
 }

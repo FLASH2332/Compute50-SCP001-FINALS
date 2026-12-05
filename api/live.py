@@ -8,6 +8,7 @@ and no values. At most one poll per `live_data.min_interval_s` (15 min), whateve
 import threading
 import time
 from datetime import datetime, timezone
+from types import SimpleNamespace
 
 from fastapi import APIRouter
 
@@ -21,6 +22,21 @@ CAVEATS = [
     "Live values are now; the simulation shows its own profile's time of day.",
     "The simulation is not calibrated to these readings.",
 ]
+
+
+_NEEDED = ("speed_mps", "quality", "last_update", "density")
+
+
+def _as_road_state(message):
+    """road.state as `data.live._sim_speed` reads it: the bus carries segments as dicts or as objects."""
+    segments = {}
+    for seg_id, state in (getattr(message, "segments", None) or {}).items():
+        if isinstance(state, dict):
+            if not all(k in state for k in _NEEDED):
+                continue
+            state = SimpleNamespace(**state)
+        segments[seg_id] = state
+    return SimpleNamespace(segments=segments, ts_sim=message.ts_sim)
 
 
 def router(controls, cfg, fetch=live_data.http_fetch, clock=time.time, key=None, net=None) -> APIRouter:
@@ -40,7 +56,7 @@ def router(controls, cfg, fetch=live_data.http_fetch, clock=time.time, key=None,
     def sim_kmh(segment_id):
         bus = getattr(controls, "bus", None)
         latest = bus.latest("road.state") if bus is not None else None
-        speed = live_data._sim_speed([latest], segment_id) if latest is not None else None
+        speed = live_data._sim_speed([_as_road_state(latest)], segment_id) if latest is not None else None
         return None if speed is None else round(speed * 3.6, 1)
 
     def refresh():
