@@ -4,5 +4,8 @@
     <vType id="car" vClass="passenger" length="4.3" width="1.8" minGapLat="0.5"/>
     <vType id="bus" vClass="bus" length="11.0" width="2.6" accel="1.2" maxSpeed="19.4"/>
     <vType id="truck" vClass="truck" length="9.0" width="2.5" accel="1.0" maxSpeed="19.4"/>
-    <vTypeDistribution id="mix" vTypes="two_wheeler auto car bus truck" probabilities="0.45 0.15 0.3 0.04 0.06"/>
+    <vTypeDistribution id="mix_offpeak" vTypes="two_wheeler auto car bus truck" probabilities="0.4953 0.1734 0.2309 0.0 0.1004"/>
+    <vTypeDistribution id="mix_am_peak" vTypes="two_wheeler auto car bus truck" probabilities="0.4953 0.1734 0.2309 0.0 0.1004"/>
+    <vTypeDistribution id="mix_pm_peak" vTypes="two_wheeler auto car bus truck" probabilities="0.4953 0.1734 0.2309 0.0 0.1004"/>
+    <vTypeDistribution id="mix_school_exit" vTypes="two_wheeler auto car bus truck" probabilities="0.4953 0.1734 0.2309 0.0 0.1004"/>
 </additional>

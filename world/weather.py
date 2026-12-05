@@ -7,6 +7,8 @@ from world.messages import ObsWeather
 from world.network import CONFIG
 
 SETTINGS = CONFIG["weather"]
+# REAL: typical-day rain from Open-Meteo archive 2023-2025 (data/real/weather.py)
+DEFAULT_PROFILE = Path(__file__).resolve().parent.parent / "data" / "real" / "weather_typical_day.json"
 
 
 class WeatherUnavailable(Exception):
@@ -28,6 +30,14 @@ def load_history(cache_path, fetch):
         reply = json.loads(cache_path.read_text(encoding="utf-8"))
     hourly = reply["hourly"]
     return {int(t[11:13]): float(mm or 0) for t, mm in zip(hourly["time"], hourly["precipitation"])}
+
+
+def default_history():
+    """hour of day -> rain mm/h of the typical real day, or None if the file is missing."""
+    if not DEFAULT_PROFILE.exists():
+        return None
+    profile = json.loads(DEFAULT_PROFILE.read_text(encoding="utf-8"))
+    return {int(hour): float(mm) for hour, mm in profile["rain_mm_h"].items()}
 
 
 def condition(rain_mm_h):
@@ -81,7 +91,8 @@ class Weather:
             self.set_rain(event["rain_mm_h"])
 
     def _clear(self):
-        self.rain_mm_h, self._provenance, self._history = 0.0, "SYNTHETIC", None
+        # Default rain is the real typical day; set_rain() or a rain event replaces it.
+        self.rain_mm_h, self._provenance, self._history = 0.0, "SYNTHETIC", default_history()
         self._now = 0.0
         self._sent = None  # (ts_sim, rain, provenance) last published
         self._dry = {}  # vehicle id -> its own driving values
@@ -134,10 +145,10 @@ class Weather:
                 decel *= effect["decel"]
                 tau *= effect["tau"]
                 gap *= effect["min_gap"]
+            vehicles.setDecel(vehicle, decel)  # first: the first type setter gives the vehicle its own copy of the
+            vehicles.setTau(vehicle, tau)      # type, and that copy resets the speed factor of a vehicle that
+            vehicles.setMinGap(vehicle, gap)   # still shares its type (the scheduled buses)
             vehicles.setSpeedFactor(vehicle, speed_factor)
-            vehicles.setDecel(vehicle, decel)
-            vehicles.setTau(vehicle, tau)
-            vehicles.setMinGap(vehicle, gap)
             if name == "clear":
                 del self._applied[vehicle]
             else:

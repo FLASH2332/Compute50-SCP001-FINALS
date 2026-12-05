@@ -37,8 +37,16 @@ demand:
     am_peak: {start: 30600, period_s: 1.0}
     pm_peak: {start: 64800, period_s: 1.1}
     school_exit: {start: 54000, period_s: 1.4}
-  # Assumed vehicle shares, not measured.
-  mix: {two_wheeler: 0.45, auto: 0.15, car: 0.30, bus: 0.04, truck: 0.06}
+  # REAL: UVH-26 class shares, Bengaluru-wide, not Silk Board-specific (data/real/vehicle_mix.py).
+  # Bicycle and "other" are left out. The bus share covers all buses: BMTC buses below are
+  # scheduled from the real timetable and taken out of the randomly generated bus share.
+  mix: {two_wheeler: 0.4792, auto: 0.1678, car: 0.2234, bus: 0.0325, truck: 0.0971}
+  # Scheduled BMTC buses (data/real/bmtc.py, world/bus_demand.py). Timetables REAL (BMTC app via
+  # Vonter/bmtc-gtfs, known errors); the dwell time and stop geometry are ASSUMED.
+  buses:
+    dwell_s: 20
+    stop_length_m: 12
+    snap_radius_m: 40
 
 sublane_resolution_m: 0.8
 

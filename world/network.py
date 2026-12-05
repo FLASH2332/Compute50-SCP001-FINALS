@@ -21,6 +21,7 @@ NET_FILE = NET_DIR / "silkboard.net.xml.gz"
 FEATURES_FILE = NET_DIR / "features.json"
 DETECTORS_FILE = NET_DIR / "detectors.add.xml"
 VTYPES_FILE = NET_DIR / "vtypes.add.xml"
+BUSSTOPS_FILE = NET_DIR / "busstops.add.xml"
 
 # profile name -> simulated start time (seconds since midnight)
 PROFILES = {name: p["start"] for name, p in CONFIG["demand"]["profiles"].items()}
@@ -85,7 +86,7 @@ def sumo_args(profile, seed):
         # a closed road must not stop SUMO when a vehicle bound for it departs
         "--ignore-route-errors",
         # all vehicle types exist from the first second, not only once demand uses them
-        "--additional-files", f"{VTYPES_FILE},{DETECTORS_FILE}",
+        "--additional-files", f"{VTYPES_FILE},{DETECTORS_FILE},{BUSSTOPS_FILE}",
         # near-miss measures, read live over TraCI (no output file)
         "--device.ssm.probability", "1",
         "--device.ssm.measures", "TTC PET",

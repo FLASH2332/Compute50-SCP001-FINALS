@@ -112,7 +112,8 @@ def test_weather_published_on_change_and_every_60s(rig):
     sent = r.of("obs.weather")
     assert [(m.ts_sim, m.rain_mm_h, m.condition) for m in sent] == [
         (BEGIN + 1, 0, "clear"), (BEGIN + 61, 0, "clear"), (BEGIN + 71, 30, "heavy_rain")]
-    assert all(m.provenance == "SYNTHETIC" for m in sent)
+    # default rain is the real typical day (REAL); an injected rain event is SYNTHETIC
+    assert [m.provenance for m in sent] == ["REAL", "REAL", "SYNTHETIC"]
     assert sent[-1].visibility_m < sent[0].visibility_m
     assert ObsWeather.model_validate_json(sent[-1].model_dump_json()) == sent[-1]
 
