@@ -1,4 +1,5 @@
 # Crash at school-exit time. `at` is seconds after the start.
+name: crash-school-exit
 seed: 2
 profile: school_exit
 events:

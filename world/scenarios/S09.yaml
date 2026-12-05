@@ -1,4 +1,5 @@
 # Rain starts mid-incident. `at` is seconds after the start.
+name: crash-then-rain
 seed: 2
 profile: am_peak
 events:

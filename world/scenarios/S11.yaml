@@ -1,4 +1,5 @@
 # Detector dies. `at` is seconds after the start.
+name: detector-failure
 seed: 2
 profile: am_peak
 events:

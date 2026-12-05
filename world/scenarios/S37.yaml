@@ -1,4 +1,5 @@
 # Two crashes at once. `at` is seconds after the start.
+name: two-crashes
 seed: 2
 profile: am_peak
 events:

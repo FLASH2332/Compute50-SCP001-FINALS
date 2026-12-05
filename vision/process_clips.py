@@ -171,7 +171,9 @@ def run(only=(), models=None):
         clip_id, kind = path.stem, path.parent.name
         if only and clip_id not in only:
             continue
-        info = spec["kinds"][kind]
+        clip = next((c for c in spec["clips"] if c["clip_id"] == clip_id), {})
+        # a clip's own credit, source and licence (one author per file) win over its kind's
+        info = {**spec["kinds"][kind], **{k: clip[k] for k in ("credit", "source", "licence") if k in clip}}
         out = process_clip(path, kind, models)
         used = {"crash": spec["models"]["crash"] if models.crash() else None,
                 "vehicles": spec["models"]["vehicles"] if models.vehicles() else None,

@@ -1,4 +1,5 @@
 # Fake report while sensors are normal. `at` is seconds after the start; the text is fixtures/S03.jsonl's.
+name: fake-report
 seed: 2
 profile: offpeak
 events:

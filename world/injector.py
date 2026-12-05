@@ -22,8 +22,25 @@ def scenario_names():
     return sorted(p.stem for p in SCENARIO_DIR.glob("*.yaml"))
 
 
+def resolve_scenario(name):
+    """A scenario's file id (e.g. "S02") from its id or its readable `name:` (e.g. "crash-hosur-road").
+
+    Anything else is returned unchanged (a demand profile, or a `<net>/<event>` scenario)."""
+    if (SCENARIO_DIR / f"{name}.yaml").exists():
+        return name
+    for path in SCENARIO_DIR.glob("*.yaml"):
+        if yaml.safe_load(path.read_text(encoding="utf-8")).get("name") == name:
+            return path.stem
+    return name
+
+
+def scenario_titles():
+    """{file id: readable name} for the Silk Board scenarios."""
+    return {name: load_scenario(name).get("name", name) for name in scenario_names()}
+
+
 def load_scenario(name):
-    return yaml.safe_load((SCENARIO_DIR / f"{name}.yaml").read_text(encoding="utf-8"))
+    return yaml.safe_load((SCENARIO_DIR / f"{resolve_scenario(name)}.yaml").read_text(encoding="utf-8"))
 
 
 class Injector:

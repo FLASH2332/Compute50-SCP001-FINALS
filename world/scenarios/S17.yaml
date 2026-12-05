@@ -1,4 +1,5 @@
 # Ambulance, corridor card ignored. `at` is seconds after the start.
+name: ambulance-card-ignored
 seed: 2
 profile: pm_peak
 events:

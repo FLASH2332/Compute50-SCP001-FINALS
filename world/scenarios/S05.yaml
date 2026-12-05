@@ -1,4 +1,5 @@
 # Ambulance across the corridor. `at` is seconds after the start.
+name: ambulance
 seed: 2
 profile: pm_peak
 events:

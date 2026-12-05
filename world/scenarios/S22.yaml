@@ -1,4 +1,5 @@
 # Crash, then cleared. `at` is seconds after the start.
+name: crash-cleared
 seed: 2
 profile: am_peak
 events:

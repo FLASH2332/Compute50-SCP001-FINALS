@@ -1,4 +1,5 @@
 # Crash, rain, ambulance and school exit. `at` is seconds after the start.
+name: crash-rain-ambulance-school
 seed: 2
 profile: school_exit
 events:

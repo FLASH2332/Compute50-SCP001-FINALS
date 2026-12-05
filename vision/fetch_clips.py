@@ -28,7 +28,8 @@ def sources():
 
 
 def _get(url):
-    with urllib.request.urlopen(url, timeout=120) as response:
+    request = urllib.request.Request(url, headers={"User-Agent": "traffic-demo-clip-fetcher/1.0"})  # Wikimedia refuses Python's default
+    with urllib.request.urlopen(request, timeout=120) as response:
         return response.read()
 
 

@@ -2,16 +2,16 @@
  "clip_id": "crash-04",
  "kind": "crash",
  "file": "crash-04.jpg",
- "credit": "Frame from justjuu/traffic-accident-cctv-object-detection (Hugging Face), via Roboflow Universe 'Accident and Non-accident label Image Dataset'",
- "source": "Hugging Face dataset justjuu/traffic-accident-cctv-object-detection (frames of the Roboflow Universe set 'Accident and Non-accident label Image Dataset')",
- "licence": "CC0-1.0 as declared on the Hugging Face card; the upstream Roboflow licence and the origin of the CCTV frames could not be checked (Roboflow is not reachable from here)",
- "redistribute": false,
+ "credit": "\"Gemini Bridge Bus accident June 27, 2012\" by Gavaskar.tk, CC BY-SA 4.0, via Wikimedia Commons; image resized",
+ "source": "https://commons.wikimedia.org/wiki/File:Gemini_Bridge_Bus_accident_June_27_,_2012.JPG",
+ "licence": "CC BY-SA 4.0",
+ "redistribute": true,
  "model": {
   "crash": {
    "name": "tiya1012/vit-accident-image",
    "revision": "4cd33aad5cae7b044bf28f4396d46dcad6444473",
    "licence": "Apache-2.0",
-   "note": "ViT-base fine-tuned on the Kaggle \"Accident Detection from CCTV Footage\" set. Used as is. Its card gives test accuracy 0.94 on its own data; we do not claim any accuracy for our clips. Label order is not in its config; the accident index (1) was fixed by checking our own labelled frames (index 0 scored 3 of 4 crash frames low and all normal and pothole frames high, index 1 the reverse). No threshold was tuned."
+   "note": "ViT-base fine-tuned on the Kaggle \"Accident Detection from CCTV Footage\" set. Used as is. Its card gives test accuracy 0.94 on its own data; we do not claim any accuracy for our clips. Label order is not in its config; the accident index (1) was fixed by checking our own labelled frames (index 0 scored 3 of 4 crash frames low and 7 of 8 normal and pothole frames high, index 1 the reverse; index 1 still misses crash-02 and flags normal-04). No threshold was tuned."
   },
   "vehicles": {
    "name": "iisc-aim/UVH-26 (UVH-26-MV-YOLOv11-S)",
@@ -26,19 +26,25 @@
  "per_frame": [
   {
    "frame": 0,
-   "crash_probability": 0.986,
-   "counts_by_class": {},
+   "crash_probability": 0.8907,
+   "counts_by_class": {
+    "Two-wheeler": 3,
+    "Truck": 1
+   },
    "stopped_vehicles": null,
    "pothole_boxes": null,
    "size": [
-    640,
-    640
+    720,
+    483
    ]
   }
  ],
  "summary": {
-  "crash_confidence": 0.986,
-  "counts_by_class": {},
+  "crash_confidence": 0.8907,
+  "counts_by_class": {
+   "Two-wheeler": 3,
+   "Truck": 1
+  },
   "stopped_vehicles": null,
   "pothole_boxes": null,
   "pothole_confidence": null

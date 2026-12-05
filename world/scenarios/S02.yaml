@@ -1,4 +1,5 @@
 # Crash on Hosur Road. `at` is seconds after the start.
+name: crash-hosur-road
 seed: 2
 profile: am_peak
 events:

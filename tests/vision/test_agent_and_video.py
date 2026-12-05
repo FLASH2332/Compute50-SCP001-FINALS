@@ -285,4 +285,7 @@ def test_library_files_are_consistent():
         assert c["credit"] and c["source"] and c["licence"]
         assert c["model"] is None or "vehicles" in c["model"]
         assert c["display"] == (c["redistribute"] and c["media_path"] is not None)
-    assert not any(c["display"] for c in clips if c["kind"] == "crash")  # licence not verified: not shown
+    crashes = [c for c in clips if c["kind"] == "crash"]
+    # Wikimedia Commons photos, licence read per file: shown, each with its own author and licence
+    assert all(c["display"] for c in crashes) and len({c["credit"] for c in crashes}) == len(crashes)
+    assert all(c["licence"].startswith("CC BY") for c in crashes)

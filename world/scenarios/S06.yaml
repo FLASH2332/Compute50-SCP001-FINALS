@@ -1,4 +1,5 @@
 # Two ambulances. `at` is seconds after the start.
+name: two-ambulances
 seed: 2
 profile: pm_peak
 events:

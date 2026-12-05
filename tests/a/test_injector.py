@@ -3,7 +3,7 @@
 import pytest
 
 from world.bridge import World
-from world.injector import Injector, load_scenario, scenario_names
+from world.injector import Injector, load_scenario, resolve_scenario, scenario_names, scenario_titles
 from world.sensors import Sensors
 
 CRASH_SEGMENT = "464465165#0"  # Hosur Road approach on the demo route, 3 lanes
@@ -67,6 +67,14 @@ def test_a_scenario_file_exists_for_each_sim_scenario():
         scenario = load_scenario(name)
         assert isinstance(scenario["seed"], int)
         assert [e["at"] for e in scenario["events"]] == sorted(e["at"] for e in scenario["events"])
+
+
+def test_every_scenario_has_a_unique_readable_name_that_loads_it():
+    titles = scenario_titles()
+    assert all(titles[i] != i for i in titles) and len(set(titles.values())) == len(titles)
+    for file_id, name in titles.items():
+        assert resolve_scenario(name) == file_id and load_scenario(name) == load_scenario(file_id)
+    assert resolve_scenario("am_peak") == "am_peak" and resolve_scenario("cologne8/crash") == "cologne8/crash"
 
 
 @pytest.mark.parametrize("name", REQUIRED)

@@ -15,7 +15,7 @@ from world.bridge import STEP_S, World
 from world.clock import Clock
 from world.evaluator import Evaluator
 from world.executor import Executor
-from world.injector import SCENARIO_DIR, Injector, load_scenario
+from world.injector import SCENARIO_DIR, Injector, load_scenario, resolve_scenario
 from world.outcomes import Outcomes
 from world.sensors import Sensors
 from vision.cameras import CameraAgent
@@ -30,7 +30,7 @@ class LiveWorld:
     def __init__(self, publish, scenario="S02", seed=None, speed=1.0, paced=True, twin=True):
         """`scenario` is a scenario in world/scenarios or a demand profile; `publish` must be thread-safe."""
         self._out = publish
-        self._scenario, self._seed = scenario, seed
+        self._scenario, self._seed = resolve_scenario(scenario), seed  # "crash-hosur-road" -> "S02"
         self._speed, self._paced, self._with_twin = speed, paced, twin
         self.now = 0.0
         self._loop = self._thread = self._failure = None

@@ -1,4 +1,5 @@
 # Waterlogging on the ambulance route. `at` is seconds after the start.
+name: waterlogging-on-ambulance-route
 seed: 2
 profile: pm_peak
 events:

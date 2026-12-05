@@ -1,4 +1,5 @@
 # Road works on a narrow road, then a crash. `at` is seconds after the start.
+name: roadworks-then-crash
 seed: 2
 profile: am_peak
 events:

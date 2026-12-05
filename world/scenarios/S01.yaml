@@ -1,4 +1,5 @@
 # Calm off-peak. `at` is seconds after the start.
+name: calm-offpeak
 seed: 2
 profile: offpeak
 events: []

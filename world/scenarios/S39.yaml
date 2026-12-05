@@ -1,4 +1,5 @@
 # Police close one lane on the Silk Board approach (Sarjapura Road) for 9 minutes. `at` is seconds after the start.
+name: police-lane-closure
 seed: 1
 profile: offpeak
 events:
