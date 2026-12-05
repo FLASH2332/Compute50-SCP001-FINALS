@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { api, mockName, SCENARIOS } from '../core/api'
 import { fmtClock } from '../core/time'
 import type { State } from '../core/store'
-import { getOperator, Modal, PROV_HELP, setOperator, Tag } from './bits'
+import { getOperator, Modal, setOperator, Tag } from './bits'
 
 export function Header({ s }: { s: State }) {
   const [op, setOp] = useState(getOperator())
@@ -23,9 +23,6 @@ export function Header({ s }: { s: State }) {
     <header className="header">
       <h1>Traffic control room</h1>
       <span className="clock">Sim {fmtClock(s.ts_sim)} <Tag p="SIM" /></span>
-      <span className="legend" aria-label="Provenance legend">
-        {(['REAL', 'SIM', 'SYNTHETIC'] as const).map(p => <span key={p}><Tag p={p} /> {PROV_HELP[p]}</span>)}
-      </span>
       <span className="spacer" />
       <label className="op">Operator <input value={op} placeholder="id" onChange={e => { setOp(e.target.value); setOperator(e.target.value) }} /></label>
       <button className={`mode mode-${s.mode}`} onClick={() => setModeAsk(true)} title="Switch between automatic and manual control">
@@ -36,7 +33,7 @@ export function Header({ s }: { s: State }) {
         <option value="">Scenario…</option>
         {SCENARIOS.map(n => <option key={n} value={n}>{n}</option>)}
       </select>
-      {note && <span className="note" role="status">{note}</span>}
+      {note && <span className="note" role="status" title={note}>{note}</span>}
       {modeAsk && (
         <Modal title={`Switch to ${next} mode`} onClose={() => setModeAsk(false)}>
           <label>Operator id <input value={op} onChange={e => { setOp(e.target.value); setOperator(e.target.value) }} /></label>

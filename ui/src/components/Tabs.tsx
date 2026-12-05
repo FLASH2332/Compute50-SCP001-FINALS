@@ -45,6 +45,14 @@ export function Tabs({ s }: { s: State }) {
   const cid = s.selectedCid ?? incs[incs.length - 1]?.incident_id
   const { trace, exp, loading } = useTrace(tab === 'Decision card' || onlySelected ? cid : undefined, s.timeline.length)
   const items = [...(onlySelected && cid ? s.timeline.filter(t => t.correlation_id === cid) : s.timeline)].reverse()
+  // stable keys: an index into the reversed list changed for every row on every new message
+  const seen = new Map<string, number>()
+  const keyOf = (t: (typeof items)[number]) => {
+    const base = `${t.ts_sim}|${t.ts_wall}|${t.source}|${t.text}`
+    const n = (seen.get(base) ?? 0) + 1
+    seen.set(base, n)
+    return `${base}#${n}`
+  }
 
   return (
     <section className="tabs" aria-label="Details">
@@ -64,7 +72,7 @@ export function Tabs({ s }: { s: State }) {
           <>
             <label className="dim"><input type="checkbox" checked={onlySelected} onChange={e => setOnlySelected(e.target.checked)} /> only the selected incident</label>
             {!items.length && <p className="dim">Nothing has happened yet.</p>}
-            <ul className="tl">{items.map((t, i) => <li key={i}><span className="t">{fmtClock(t.ts_sim)}</span>{GLYPH[t.type ?? ''] ?? '•'} {t.text} <span className="dim">({t.source})</span></li>)}</ul>
+            <ul className="tl">{items.map(t => <li key={keyOf(t)}><span className="t">{fmtClock(t.ts_sim)}</span>{GLYPH[t.type ?? ''] ?? '•'} {t.text} <span className="dim">({t.source})</span></li>)}</ul>
           </>
         )}
         {tab === 'Decision card' && <DecisionCard trace={trace} explanation={exp} loadingExplanation={loading} />}

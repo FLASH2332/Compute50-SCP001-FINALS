@@ -3,6 +3,9 @@ import { App } from './App'
 import { mockName, setApi } from './core/api'
 import { connectLive } from './core/ws'
 import { loadFixture, loadMockNet, startMock } from './core/mock'
+import '@fontsource/overpass/400.css'
+import '@fontsource/overpass/600.css'
+import '@fontsource/overpass/800.css'
 import './styles.css'
 
 const mock = mockName()

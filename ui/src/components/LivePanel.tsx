@@ -4,9 +4,12 @@ import type { LiveSpeeds } from '../types'
 import { Tag } from './bits'
 
 export const REFRESH_MS = 15 * 60 * 1000
+// module-level: a default `() => Date.now()` in the signature was a new function every render,
+// which re-created `load` and re-ran the fetch effect in an endless loop
+const wallNow = () => Date.now()
 
 /** Real (TomTom) speed beside simulated speed. Values stay in this component: nothing is stored. */
-export function LivePanel({ now = () => Date.now() }: { now?: () => number }) {
+export function LivePanel({ now = wallNow }: { now?: () => number }) {
   const [data, setData] = useState<LiveSpeeds | null>(null)
   const [busy, setBusy] = useState(false)
   const lastAsk = useRef<number | null>(null)

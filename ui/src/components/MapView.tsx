@@ -9,13 +9,13 @@ import { actionTarget } from '../core/cards'
 import { filterSegments, LOS, locate, losFromSpeed, losInfo, netCenter } from '../core/net'
 import { isStale } from '../core/time'
 import type { Camera } from '../types'
-import { Tag } from './bits'
+import { PROV_HELP, Tag } from './bits'
 
 const STYLE: any = {
   version: 8,
   sources: { osm: { type: 'raster', tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 19, attribution: '© OpenStreetMap contributors' } },
   // dark background stays visible when tiles cannot load (offline fallback)
-  layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#101820' } }, { id: 'osm', type: 'raster', source: 'osm', paint: { 'raster-opacity': 0.55, 'raster-saturation': -0.6 } }],
+  layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#1A1D21' } }, { id: 'osm', type: 'raster', source: 'osm', paint: { 'raster-opacity': 0.5, 'raster-saturation': -0.75, 'raster-brightness-max': 0.85 } }],
 }
 const GREY: [number, number, number] = [110, 115, 125]
 const AMBER: [number, number, number] = [227, 160, 8]
@@ -26,6 +26,8 @@ const CONE_M = 70, CONE_HALF_DEG = 28
 const CAM_OSM: [number, number, number] = [160, 170, 255]
 const CAM_PLACED: [number, number, number] = [255, 190, 110]
 export const CAM_TIP = 'A pin means someone mapped a camera, not that it works.'
+// short words for the map legend; the full sentence (PROV_HELP) is the tooltip
+const PROV_SHORT: Record<string, string> = { REAL: 'measured', SIM: 'simulated', SYNTHETIC: 'estimated' }
 
 /** Wedge polygon (lon/lat) of the view cone for a camera with a known direction (degrees clockwise from north). */
 export function viewCone(c: Camera): [number, number][] | null {
@@ -123,6 +125,8 @@ export function MapView({ s, cameras = [], selectedCamera = null, onPickCamera }
   }, [net, segs, s.perSegment, s.incidents, s.approvals, s.active, s.guarded, rs, cameras, selectedCamera]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const center = useMemo(() => netCenter(net), [net])
+  // one object per network: a fresh object each render can make deck.gl re-apply the starting view
+  const initialView = useMemo(() => ({ ...center, zoom: 14, pitch: 0, bearing: 0 }), [center])
   const prov = (rs?.provenance ?? 'SIM') as string
 
   const getTooltip = ({ object, layer }: any) => {
@@ -141,14 +145,22 @@ export function MapView({ s, cameras = [], selectedCamera = null, onPickCamera }
   return (
     <section className="map" aria-label="Map">
       <div className="mapbadge"><Tag p={prov} /> {offline ? '⚠ Offline: map tiles unavailable, showing road geometry only' : 'road data'}</div>
-      <div className="maplegend" aria-label="Congestion legend">
-        {Object.entries(LOS).map(([k, v]) => <span key={k}><i style={{ background: `rgb(${v.color})` }} />{v.label}</span>)}
-        <span><i style={{ border: '1px dashed #ccc' }} />dashed = predicted 10 min</span>
-        <span>◯ ? suspected</span><span>● ! confirmed</span>
-        {cameras.length > 0 && <span><i style={{ background: 'rgb(160,170,255)', borderRadius: 6 }} />OSM camera <i style={{ border: '2px solid rgb(255,190,110)', borderRadius: 6 }} />placed camera · © OpenStreetMap contributors</span>}
+      <div className="maplegend" aria-label="Map legend">
+        <div className="legend-row" aria-label="Congestion legend">
+          {Object.entries(LOS).map(([k, v]) => <span key={k}><i style={{ background: `rgb(${v.color})` }} />{v.label}</span>)}
+          <span><i className="dash" />predicted in 10 min</span>
+        </div>
+        <div className="legend-row">
+          <span>◯ ? suspected</span><span>● ! confirmed</span>
+          {cameras.length > 0 && <><span><i className="cam-osm" />OSM camera</span><span><i className="cam-placed" />placed camera</span></>}
+        </div>
+        <div className="legend-row" aria-label="Provenance legend">
+          {(['REAL', 'SIM', 'SYNTHETIC'] as const).map(p => <span key={p} title={PROV_HELP[p]}><Tag p={p} /> {PROV_SHORT[p]}</span>)}
+        </div>
+        {cameras.length > 0 && <div className="legend-credit">Cameras © OpenStreetMap contributors</div>}
       </div>
       {!net ? <div style={{ padding: 16 }}>Loading network…</div> : (
-        <DeckGL key="deck" initialViewState={{ ...center, zoom: 14, pitch: 0, bearing: 0 }} controller layers={layers} getTooltip={getTooltip as any}
+        <DeckGL key="deck" initialViewState={initialView} controller layers={layers} getTooltip={getTooltip as any}
           onClick={(i: any) => { if (i?.layer?.id === 'cam-pins' && i.object && onPickCamera) onPickCamera(i.object.id) }}>
           <Map mapStyle={STYLE} attributionControl={true} onError={() => setOffline(true)} onData={e => { if ((e as any).tile) setOffline(false) }} />
         </DeckGL>

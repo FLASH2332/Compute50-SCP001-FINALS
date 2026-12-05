@@ -1,19 +1,24 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '../core/api'
 import type { Camera, Clip, PlayResult } from '../types'
 import { Tag } from './bits'
 
-const isVideo = (url: string) => /\.(mp4|webm|ogg|mov)(\?|$)/i.test(url) || url.includes('/media') && !/\.(jpe?g|png|webp|gif)(\?|$)/i.test(url)
+const VIDEO_EXT = /\.(mp4|webm|ogg|mov)(\?|$)/i
 
 export function ClipView({ clip }: { clip: Clip }) {
   const s = clip.summary ?? {}
+  const url = clip.media_url
+  // `/api/clips/<id>/media` has no extension, so try it as an image and fall back to a video player
+  // if it isn't one (every clip today is a still photo; a <video> element showed nothing for them)
+  const [asVideo, setAsVideo] = useState(() => url != null && VIDEO_EXT.test(url))
+  useEffect(() => { setAsVideo(url != null && VIDEO_EXT.test(url)) }, [url])
   return (
     <div className="clipview">
-      {clip.media_url == null
+      {url == null
         ? <div className="clip-missing" role="status">media not downloaded</div>
-        : isVideo(clip.media_url)
-          ? <video src={clip.media_url} controls muted loop playsInline aria-label={`clip ${clip.clip_id}`} />
-          : <img src={clip.media_url} alt={`clip ${clip.clip_id}`} />}
+        : asVideo
+          ? <video src={url} controls muted loop playsInline aria-label={`clip ${clip.clip_id}`} />
+          : <img src={url} alt={`clip ${clip.clip_id}`} onError={() => setAsVideo(true)} />}
       <p className="note">clip from {clip.source}, not filmed at this camera</p>
       <div className="dim">
         Model output <Tag p="SYNTHETIC" />: crash confidence {s.crash_confidence == null ? 'n/a' : s.crash_confidence.toFixed(2)}
