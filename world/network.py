@@ -21,6 +21,7 @@ NET_FILE = NET_DIR / "silkboard.net.xml.gz"
 FEATURES_FILE = NET_DIR / "features.json"
 DETECTORS_FILE = NET_DIR / "detectors.add.xml"
 VTYPES_FILE = NET_DIR / "vtypes.add.xml"
+BUSSTOPS_FILE = NET_DIR / "busstops.add.xml"
 
 # profile name -> simulated start time (seconds since midnight)
 PROFILES = {name: p["start"] for name, p in CONFIG["demand"]["profiles"].items()}
@@ -75,7 +76,13 @@ def route_file(profile):
 
 
 def sumo_args(profile, seed):
-    """Command-line arguments (without the binary) for one seeded run."""
+    """Command-line arguments (without the binary) for one seeded run.
+
+    A profile named `net:<name>` is a network from world/net_loader.py, not a Silk Board demand.
+    """
+    if profile.startswith("net:"):
+        from world.net_loader import load
+        return load(profile[4:]).sumo_args(seed)
     return [
         "--net-file", str(NET_FILE),
         "--route-files", str(route_file(profile)),
@@ -85,7 +92,7 @@ def sumo_args(profile, seed):
         # a closed road must not stop SUMO when a vehicle bound for it departs
         "--ignore-route-errors",
         # all vehicle types exist from the first second, not only once demand uses them
-        "--additional-files", f"{VTYPES_FILE},{DETECTORS_FILE}",
+        "--additional-files", f"{VTYPES_FILE},{DETECTORS_FILE},{BUSSTOPS_FILE}",
         # near-miss measures, read live over TraCI (no output file)
         "--device.ssm.probability", "1",
         "--device.ssm.measures", "TTC PET",
@@ -154,6 +161,7 @@ def _segment(net, edge, way_tags):
 
 
 def load_network_info():
+    from data.cameras import load as load_cameras
     net = sumolib.net.readNet(str(NET_FILE), withPrograms=True)
     features = json.loads(FEATURES_FILE.read_text(encoding="utf-8"))
     crossings = _crossing_widths()
@@ -167,4 +175,5 @@ def load_network_info():
         schools=features["schools"],
         hospitals=features["hospitals"],
         demo_od=features["demo_od"],
+        cameras=[c["id"] for c in load_cameras()],  # ids; full records: data.cameras.load()
     )

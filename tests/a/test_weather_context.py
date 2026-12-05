@@ -112,7 +112,8 @@ def test_weather_published_on_change_and_every_60s(rig):
     sent = r.of("obs.weather")
     assert [(m.ts_sim, m.rain_mm_h, m.condition) for m in sent] == [
         (BEGIN + 1, 0, "clear"), (BEGIN + 61, 0, "clear"), (BEGIN + 71, 30, "heavy_rain")]
-    assert all(m.provenance == "SYNTHETIC" for m in sent)
+    # default rain is the real typical day (REAL); an injected rain event is SYNTHETIC
+    assert [m.provenance for m in sent] == ["REAL", "REAL", "SYNTHETIC"]
     assert sent[-1].visibility_m < sent[0].visibility_m
     assert ObsWeather.model_validate_json(sent[-1].model_dump_json()) == sent[-1]
 
@@ -222,3 +223,32 @@ def test_shipped_data_files_load_and_name_real_segments(info):
     context = Context(lambda message: None)
     assert set(context.blackspots) <= set(info.segments)
     assert {e.segment_id for e in context.planned} <= set(info.segments)
+
+
+def test_advisory_message_closes_lanes_in_the_simulation_until_it_ends(rig):
+    r = rig().run(2)
+    edge = r.world.conn.lane
+    lane = f"{SEGMENT}_1"
+    before = edge.getAllowed(lane)
+    r.context.advisory(advisory(r, kind="lane_closure", start=3, end=8))
+    assert edge.getAllowed(lane) == before  # starts later
+    r.run(3)
+    assert edge.getAllowed(lane) == ("authority",)
+    r.run(6)
+    assert edge.getAllowed(lane) == before
+    assert r.restrictions() == [(SEGMENT, "lane_closure", True), (SEGMENT, "lane_closure", False)]
+
+
+def test_scenario_advisory_publishes_its_restriction_and_clear_ends_both(rig):
+    r = rig().run(2)
+    lane = f"{SEGMENT}_1"
+    before = r.world.conn.lane.getAllowed(lane)
+    r.injector.trigger({"type": "advisory", "id": "p1", "segment": SEGMENT, "kind": "closure",
+                        "text": "police", "duration_s": 100})
+    r.run(1)
+    assert r.restrictions() == [(SEGMENT, "closure", True)]
+    assert r.world.conn.lane.getAllowed(lane) == ("authority",)
+    r.injector.trigger({"type": "clear", "target": "p1"})
+    r.run(1)
+    assert r.restrictions()[-1] == (SEGMENT, "closure", False)
+    assert r.world.conn.lane.getAllowed(lane) == before

@@ -34,8 +34,11 @@ from decision_contracts import messages as b
 from integration import messages
 from integration.params import Refused, Translator
 from integration.world import LiveWorld
-from world.evaluator import SETTINGS as EVALUATOR
-from world.network import ROOT
+from world.evaluator import SETTINGS as EVAL_SETTINGS
+from data import cameras as camera_data
+from vision import clips as clip_library
+from vision.video import VideoMode
+from world.network import ROOT, load_network_info
 
 log = logging.getLogger("integration")
 NET_FILE = ROOT / "data/recordings/net_info.json.gz"
@@ -46,7 +49,10 @@ UNKNOWN_CONFIDENCE = 0.5  # a plan about an incident nobody confirmed (demo valu
 TIMEOUT_CHECK_S = 0.5
 
 
-def raw_net_info():
+def raw_net_info(loaded=None):
+    """The net.info dict of Silk Board, or of a `world.net_loader.LoadedNetwork`."""
+    if loaded is not None:
+        return loaded.raw_net_info()
     with gzip.open(NET_FILE, "rt", encoding="utf-8") as handle:
         return json.load(handle)
 
@@ -67,8 +73,9 @@ class LookAhead:
                     action["kind"], action["params"], self._live.now, action["ttl_s"])}
                 for action in option["actions"]]}
             for option in options]
-        return await self._live.evaluate_plan(
-            plan_id, translated, horizon_s=horizon_s, timeout_s=EVALUATOR["timeout_s"])
+        # B's chooser always asks for 8 s; in the joined run a 600 s copy needs ~22 s, so the world's limit applies.
+        return await self._live.evaluate_plan(plan_id, translated, horizon_s=horizon_s,
+                                              timeout_s=EVAL_SETTINGS["timeout_s"])
 
     async def evaluate(self, plan_id, option, horizon_s=None, timeout_s=None):
         results = await self.evaluate_plan(plan_id, [option], horizon_s, timeout_s)
@@ -121,6 +128,10 @@ class BrainBridge:
             data = message.model_dump(mode="json")
             data["correlation_id"] = data.get("correlation_id") or "system-mode"
             self._process(b.SystemMode.model_validate(data))
+        elif kind == "obs.camera":
+            data = message.model_dump(mode="json")
+            data["correlation_id"] = data.get("correlation_id") or "camera"
+            self._process(b.ObsCamera.model_validate(data))
         elif kind == "event.incident":
             data = message.model_dump(mode="json")
             data["correlation_id"] = data.get("correlation_id") or data["incident_id"]
@@ -209,8 +220,14 @@ class System:
 
     live = bus = _timeouts = None
 
-    async def start(self, args, cfg, factories=None, evaluator=None):
-        """`evaluator` replaces the real look-ahead (B's Evaluator interface), for tests."""
+    async def start(self, args, cfg, factories=None, evaluator=None, clock=None, paced=True, world_factory=None):
+        """`evaluator` replaces the real look-ahead (B's Evaluator interface), for tests.
+
+        For the headless benchmark (bench/run_system.py): `clock` replaces wall time for approval
+        deadlines (the benchmark passes simulated time), `paced=False` runs the world flat out, and
+        `world_factory(publish, **LiveWorld arguments)` builds the world (default `LiveWorld`).
+        """
+        clock = clock or time.time
         factories = factories or console_run.default_factories()
         mode = cfg["llm"]["mode"] = args.llm or llm_mode(cfg)
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
@@ -224,7 +241,7 @@ class System:
         self.trace.attach(self.bus)
         self.playbook = Playbook(cfg["paths"]["playbook_db"])
         self.playbook.attach(self.bus)
-        self.desk = ApprovalDesk(self.bus)
+        self.desk = ApprovalDesk(self.bus, clock=clock)
         self.desk.attach()
         llm = factories["LLMClient"](cfg, mode)
         self.coordinator = factories["Coordinator"](self.bus, cfg, llm)
@@ -233,20 +250,31 @@ class System:
         self.parser.start()
         self.explainer = factories["Explainer"](llm)
 
-        translator = Translator(raw_net_info())
-        self.live = LiveWorld(self.bus.publish, scenario=args.scenario, seed=args.seed, speed=args.speed,
-                              twin=not args.no_twin)
-        net = load_person_a_net_info(NET_FILE)
+        loaded = None
+        if getattr(args, "network", None):
+            from world.net_loader import load
+            loaded = load(args.network)
+        translator = Translator(raw_net_info(loaded))
+        self.live = (world_factory or LiveWorld)(self.bus.publish, scenario=args.scenario, seed=args.seed,
+                                                 speed=args.speed, paced=paced, twin=not args.no_twin)
+        net = load_person_a_net_info(loaded.net_info_path if loaded else NET_FILE)
         evaluator = evaluator or PersonAEvaluatorAdapter(LookAhead(self.live, translator))
-        pipeline = DecisionPipeline.for_silk_board(evaluator, net_info=net)
-        if RECORDING.exists():
+        if loaded:
+            pipeline = DecisionPipeline.for_loaded_network(evaluator, loaded)
+        else:
+            pipeline = DecisionPipeline.for_silk_board(evaluator, net_info=net)
+        if RECORDING.exists() and not loaded:  # the recording is Silk Board's
             for _, _, note in pipeline.train_forecaster(RECORDING, net).values():
                 log.info("forecaster: %s", note)
-        self.bridge = BrainBridge(self.bus, pipeline, translator, on_decision=self.live.expect)
+        self.bridge = BrainBridge(self.bus, pipeline, translator, clock=clock, on_decision=self.live.expect)
         self.bridge.attach()
         self.bus.subscribe("exec.command", self.live.deliver, "executor")
         self.bus.subscribe("obs.advisory", lambda m: self.live.deliver(messages.advisory_to_world(m)), "context")
-        self.bus.publish(console_run.load_net_info())
+        if loaded:
+            from contracts.fixtures import Foreign
+            self.bus.publish(Foreign(type="net.info", source="world", ts_sim=0, provenance="SIM", **loaded.raw_net_info()))
+        else:
+            self.bus.publish(console_run.load_net_info())
         await asyncio.to_thread(self.live.start)
         self._timeouts = asyncio.create_task(self._watch_timeouts())
         return self
@@ -273,6 +301,8 @@ def parse_args(argv=None):
     parser = argparse.ArgumentParser(prog="integration.run", description=__doc__.splitlines()[0])
     parser.add_argument("--scenario", default="S02", help="a scenario in world/scenarios or a demand profile")
     parser.add_argument("--seed", type=int, default=None, help="for a demand profile")
+    parser.add_argument("--network", default=None, help="a network in world/nets (see world/net_loader.py); "
+                        "--scenario is then one of its scenarios, e.g. cologne8/crash")
     parser.add_argument("--speed", type=float, default=1.0, help="1 to 5")
     parser.add_argument("--llm", choices=["off", "cache", "live"], default=None)
     parser.add_argument("--no-ui", action="store_true")
@@ -292,6 +322,8 @@ async def amain(args):
             controls = console_run.Controls(
                 system.bus, cfg, argparse.Namespace(speed=args.speed, world="real", brains="real"), args.scenario)
             controls.trace, controls.desk, controls.coordinator = system.trace, system.desk, system.coordinator
+            controls.video = VideoMode(camera_data.load(), clip_library.load(), system.live.trigger, system.bus.publish,
+                                       load_network_info(), now=lambda: system.live.now)
             app = create_app(system.bus, system.trace, system.desk, system.explainer, system.parser, cfg, controls,
                              system.playbook)
             server = uvicorn.Server(uvicorn.Config(app, host=cfg["api"]["host"], port=cfg["api"]["port"],

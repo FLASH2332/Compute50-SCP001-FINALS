@@ -185,6 +185,16 @@ class ContextRestriction(Envelope):
     active: bool
 
 
+class ObsReport(Envelope):
+    """A citizen report; field-for-field `contracts.messages.ObsReport`."""
+
+    type: Literal["obs.report"] = "obs.report"
+    report_id: str
+    raw_text: str
+    reporter_hash: str
+    channel: Literal["ui", "telegram", "fixture", "police", "scenario"]
+
+
 class ObsAdvisory(Envelope):
     type: Literal["obs.advisory"] = "obs.advisory"
     segment_id: str

@@ -240,5 +240,6 @@ Every decision taken in chat about C's slice, newest last. Add a line here whene
 | 2026-12-04 | Learning and Demo are tabs in the bottom panel (not header buttons), and similar past incidents appear under the decision card. | Least layout risk; wired at merge. |
 | 2026-12-04 | Replaying a recorded log skips the plans and parsed reports that C's live agents publish again, so a log replay does not show two plans. | Found at merge; `run.regenerated`. |
 | 2026-12-04 | Added the missing `policy.proposal` topic (B → C) to `contracts/topics.py`. | Team plan topic table; needed by the Learning tab. |
+| 2026-12-04 | Look-ahead limit raised from 8 s to 30 s on branch `experimental` (from `integration/all`): in the joined run two 600 s copies took 22.1 s on S05, so at 8 s and 15 s the ambulance card never appeared. B's chooser still asks for 8 s; `integration/run.py` passes the world's limit instead. Run-to-run noise of up to ~4 % in delay (sublane model) is still open. | User choice of 30 s over a 300 s horizon; measured. |
 
 Open items still to decide or fix are tracked in `tasks/todo.md` (outside the repo) and in Q1/Q7 above: the duplicate `obs.advisory` shape with A, the trace database piling up across runs, the LLM provider list, and the contract additions to agree with A and B.

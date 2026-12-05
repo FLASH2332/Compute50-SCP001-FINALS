@@ -326,6 +326,37 @@ class DecisionPipeline:
         return out
 
     @classmethod
+    def for_network(
+        cls, evaluator: Evaluator, net_info: NetInfo | None, graph, **kwargs
+    ) -> "DecisionPipeline":
+        """Pipeline on any road graph (`brains.silkboard_graph.load_network_graph`): edges, upstream
+        map and segment -> signalised-junction map. `net_info` is sent in when given. Pass `profiles=`
+        for that network's normal speeds (the default store holds Silk Board's)."""
+        pipe = cls(
+            evaluator=evaluator,
+            edges=graph.edges,
+            upstream_map=graph.upstream_map,
+            segment_to_junction=graph.segment_to_junction,
+            **kwargs,
+        )
+        if net_info is not None:
+            pipe.process_message(net_info)
+        return pipe
+
+    @classmethod
+    def for_loaded_network(cls, evaluator: Evaluator, loaded, **kwargs) -> "DecisionPipeline":
+        """Pipeline on a `world.net_loader.LoadedNetwork`, with its own speed profiles (simulated if missing)."""
+        from brains.person_a_adapter import load_person_a_net_info
+        from brains.silkboard_graph import load_network_graph
+
+        net_info = load_person_a_net_info(loaded.net_info_path)
+        graph = load_network_graph(loaded.net_file, {j.junction_id for j in net_info.junctions})
+        if "profiles" not in kwargs:
+            kwargs["profiles"] = SpeedProfileStore()
+            kwargs["profiles"].load_from_person_a_csv(loaded.ensure_profiles())
+        return cls.for_network(evaluator, net_info, graph, **kwargs)
+
+    @classmethod
     def for_silk_board(
         cls, evaluator: Evaluator, net_info: NetInfo | None = None, **kwargs
     ) -> "DecisionPipeline":
@@ -334,17 +365,7 @@ class DecisionPipeline:
         from brains.silkboard_graph import load_silkboard_graph
 
         controlled = {j.junction_id for j in net_info.junctions} if net_info else None
-        g = load_silkboard_graph(controlled_junction_ids=controlled)
-        pipe = cls(
-            evaluator=evaluator,
-            edges=g.edges,
-            upstream_map=g.upstream_map,
-            segment_to_junction=g.segment_to_junction,
-            **kwargs,
-        )
-        if net_info is not None:
-            pipe.process_message(net_info)
-        return pipe
+        return cls.for_network(evaluator, net_info, load_silkboard_graph(controlled_junction_ids=controlled), **kwargs)
 
     def train_forecaster(self, recording_path, net_info) -> dict:
         """B3: train on a Person A road.state recording; keeps persistence where nothing beats it.

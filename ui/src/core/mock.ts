@@ -1,5 +1,6 @@
 import type { Api, Result } from './api'
-import type { Card, Frame, Msg, Net } from '../types'
+import type { Camera, Card, Clip, Frame, LiveSpeeds, Msg, Net, PlayResult } from '../types'
+import { locate } from './net'
 import { dispatch } from './store'
 import { cardFromGuarded } from './cards'
 import { buildTrace } from './trace'
@@ -32,6 +33,31 @@ export const loadMockNet = async (): Promise<Net> => (await import('../../../fix
 /** Synthetic frames for a fixture: each message with its sim-time gap to the previous one. */
 export function framesFor(msgs: Msg[], nowSec: number): { frame: Frame; gapSim: number }[] {
   return msgs.map((m, i) => ({ frame: { kind: 'msg', server_ts_wall: nowSec, topic: m.type, data: m } as Frame, gapSim: i ? (m.ts_sim ?? 0) - (msgs[i - 1].ts_sim ?? 0) : 0 }))
+}
+
+/** Mock cameras, clips and live speeds so the panels work without a backend. Test fixtures, not real data. */
+export function mockMedia(net: Net) {
+  const ids = Object.keys(net.segments).filter(id => net.segments[id].shape?.length).slice(0, 3)
+  const cameras: Camera[] = ids.map((id, i) => {
+    const [lon, lat] = locate(net, id) ?? [0, 0]
+    return { id: `cam-mock-${i + 1}`, osm_id: i === 2 ? null : 1000 + i, lon, lat, direction_deg: i === 1 ? null : 90 * i, zone: 'mock', source: i === 2 ? 'placed' : 'osm', sees: [id] }
+  })
+  const clips: Clip[] = [
+    { clip_id: 'mock-crash', kind: 'crash', credit: 'Mock fixture', source: 'mock dataset', licence: 'test fixture', media_url: null, summary: { crash_confidence: 0.93, stopped_vehicles: 3, counts_by_class: { car: 3, motorcycle: 1 } } },
+    { clip_id: 'mock-normal', kind: 'normal', credit: 'Mock fixture', source: 'mock dataset', licence: 'test fixture', media_url: null, summary: { crash_confidence: 0.04, stopped_vehicles: 0, counts_by_class: { car: 6 } } },
+  ]
+  const live: LiveSpeeds = {
+    available: true, reason: null, credit: '© TomTom', polled_at: new Date().toISOString(),
+    caveats: ['Mock fixture values, not a TomTom reading.', 'Live values are now; the simulation shows its own profile\'s time of day.'],
+    roads: ids.map((id, i) => ({ segment_id: id, name: net.segments[id].name || id, real_kmh: 22 + 6 * i, sim_kmh: 18 + 9 * i, real_tag: 'REAL' as const, sim_tag: 'SIM' as const })),
+  }
+  const play = (camera_id: string, clip_id: string): { status: number; body: PlayResult | { detail: string } } => {
+    const cam = cameras.find(c => c.id === camera_id), clip = clips.find(c => c.clip_id === clip_id)
+    if (!cam || !clip) return { status: 404, body: { detail: 'unknown camera or clip' } }
+    const crash = clip.kind === 'crash'
+    return { status: 200, body: { status: 'played', camera_id, clip_id, event: crash ? { kind: 'crash', mock: true } : null, segment_id: crash ? cam.sees[0] : null, note: 'mock mode: nothing was injected' } }
+  }
+  return { cameras, clips, live, play }
 }
 
 export interface MockHandle { stop(): void; api: Api; done: Promise<void> }
@@ -102,7 +128,12 @@ export function startMock(name: string, msgs: Msg[], net: Net, opts: { paceMs?: 
     return { status: 200, body: { status: 'accepted' } }
   }
 
+  const media = mockMedia(net)
   const api: Api = {
+    cameras: async () => media.cameras,
+    clips: async () => media.clips,
+    play: async (c, k) => media.play(c, k),
+    liveSpeeds: async () => media.live,
     net: async () => net,
     trace: async cid => buildTrace(seen, cid),
     explanation: async cid => {

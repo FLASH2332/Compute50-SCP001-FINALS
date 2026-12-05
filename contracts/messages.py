@@ -51,7 +51,7 @@ class ObsReport(Envelope):
     report_id: str
     raw_text: str
     reporter_hash: str
-    channel: Literal["ui", "telegram", "fixture", "police"]
+    channel: Literal["ui", "telegram", "fixture", "police", "scenario"]
 
 
 class ObsParsedReport(Envelope):

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import DeckGL from '@deck.gl/react'
-import { PathLayer, ScatterplotLayer, TextLayer } from '@deck.gl/layers'
+import { PathLayer, PolygonLayer, ScatterplotLayer, TextLayer } from '@deck.gl/layers'
 import { PathStyleExtension } from '@deck.gl/extensions'
 import { Map } from 'react-map-gl/maplibre'
 import 'maplibre-gl/dist/maplibre-gl.css'
@@ -8,6 +8,7 @@ import type { State } from '../core/store'
 import { actionTarget } from '../core/cards'
 import { filterSegments, LOS, locate, losFromSpeed, losInfo, netCenter } from '../core/net'
 import { isStale } from '../core/time'
+import type { Camera } from '../types'
 import { Tag } from './bits'
 import { FONT_DISPLAY, MAP } from '../theme'
 
@@ -18,9 +19,21 @@ const STYLE: any = {
   layers: [{ id: 'bg', type: 'background', paint: { 'background-color': `rgb(${MAP.ground})` } }, { id: 'osm', type: 'raster', source: 'osm', paint: { 'raster-opacity': 0.5, 'raster-saturation': -0.85 } }],
 }
 
+const CONE_M = 70, CONE_HALF_DEG = 28
+export const CAM_TIP = 'A pin means someone mapped a camera, not that it works.'
+
+/** Wedge polygon (lon/lat) of the view cone for a camera with a known direction (degrees clockwise from north). */
+export function viewCone(c: Camera): [number, number][] | null {
+  if (c.direction_deg == null) return null
+  const kLat = 111_320, kLon = 111_320 * Math.cos(c.lat * Math.PI / 180)
+  const pt = (deg: number): [number, number] => { const r = deg * Math.PI / 180; return [c.lon + CONE_M * Math.sin(r) / kLon, c.lat + CONE_M * Math.cos(r) / kLat] }
+  const d = c.direction_deg
+  return [[c.lon, c.lat], pt(d - CONE_HALF_DEG), pt(d - CONE_HALF_DEG / 2), pt(d), pt(d + CONE_HALF_DEG / 2), pt(d + CONE_HALF_DEG)]
+}
+
 interface Seg { id: string; path: [number, number][]; los?: string; stale: boolean; free: number; speed?: number; tip: string }
 
-export function MapView({ s }: { s: State }) {
+export function MapView({ s, cameras = [], selectedCamera = null, onPickCamera }: { s: State; cameras?: Camera[]; selectedCamera?: string | null; onPickCamera?: (id: string) => void }) {
   const [offline, setOffline] = useState(typeof navigator !== 'undefined' && navigator.onLine === false)
   const net = s.net
   const rs = s.latest['road.state']
@@ -49,7 +62,8 @@ export function MapView({ s }: { s: State }) {
     const forecastSegs = segs.filter(x => fc[x.id])
     const risk = Object.values(s.perSegment['risk.score'] ?? {}).map(m => ({ pos: locate(net, m.segment_id), m })).filter(x => x.pos)
     const incs = Object.values(s.incidents).filter(i => i.status === 'SUSPECTED' || i.status === 'CONFIRMED').map(i => ({ pos: locate(net, i.segment_id), i })).filter(x => x.pos)
-    const cams = Object.values((net.cameras ?? {}) as Record<string, any>).filter(c => c && c.lon != null)
+    const cams = cameras.filter(c => c.lon != null && c.lat != null)
+    const cones = cams.map(c => ({ c, poly: viewCone(c) })).filter(x => x.poly)
     const markers: { pos: [number, number]; label: string; color: [number, number, number]; tip: string }[] = []
     const add = (a: any, label: string, color: [number, number, number]) => { const pos = locate(net, actionTarget(a)); if (pos) markers.push({ pos, label, color, tip: `${a.kind} ${label}` }) }
     s.approvals.filter(c => c.status === undefined || c.status === 'pending').forEach(c => (c.actions ?? []).forEach(a => add(a, '… PENDING', MAP.pending)))
@@ -75,7 +89,21 @@ export function MapView({ s }: { s: State }) {
         id: 'risk', data: risk, getPosition: (d: any) => d.pos, getRadius: (d: any) => 30 + 120 * (d.m.score ?? 0), radiusUnits: 'meters',
         getFillColor: (d: any) => [...MAP.danger, 30 + 90 * (d.m.score ?? 0)], getLineColor: [...MAP.danger, 200], stroked: true, lineWidthMinPixels: 1, pickable: true,
       }),
-      new ScatterplotLayer({ id: 'cameras', data: cams, getPosition: (d: any) => [d.lon, d.lat], getRadius: 6, radiusUnits: 'pixels', getFillColor: MAP.camera }),
+      new PolygonLayer({
+        id: 'cam-cones', data: cones, getPolygon: (d: any) => d.poly, pickable: false, stroked: true, lineWidthMinPixels: 1,
+        getFillColor: (d: any) => [...(d.c.source === 'osm' ? MAP.camera : MAP.cameraPlaced), d.c.id === selectedCamera ? 90 : 40] as any,
+        getLineColor: (d: any) => [...(d.c.source === 'osm' ? MAP.camera : MAP.cameraPlaced), 160] as any,
+        updateTriggers: { getFillColor: [selectedCamera] },
+      } as any),
+      new ScatterplotLayer<Camera>({
+        id: 'cam-pins', data: cams, pickable: true, getPosition: d => [d.lon, d.lat], radiusUnits: 'pixels', stroked: true, lineWidthUnits: 'pixels',
+        getRadius: d => (d.id === selectedCamera ? 9 : 6),
+        // OSM: filled blue-violet disc; placed: hollow amber ring
+        filled: true, getFillColor: d => (d.source === 'osm' ? [...MAP.camera, 255] : [...MAP.cameraPlaced, 60]) as any,
+        getLineColor: d => (d.id === selectedCamera ? MAP.selected : d.source === 'osm' ? MAP.paper : [...MAP.cameraPlaced, 255]) as any,
+        getLineWidth: d => (d.source === 'placed' || d.id === selectedCamera ? 2 : 1),
+        updateTriggers: { getRadius: [selectedCamera], getLineColor: [selectedCamera] },
+      }),
       new ScatterplotLayer({
         id: 'incidents', data: incs, getPosition: (d: any) => d.pos, radiusUnits: 'pixels', getRadius: 13, stroked: true, filled: true, lineWidthUnits: 'pixels', getLineWidth: 3,
         getFillColor: (d: any) => (d.i.status === 'CONFIRMED' ? MAP.danger : MAP.paper), // hollow = only suspected
@@ -87,7 +115,7 @@ export function MapView({ s }: { s: State }) {
         background: true, getBackgroundColor: (d: any) => d.color, backgroundPadding: [4, 2], characterSet: 'auto', fontWeight: 700, pickable: true,
       } as any),
     ]
-  }, [net, segs, s.perSegment, s.incidents, s.approvals, s.active, s.guarded, rs]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [net, segs, s.perSegment, s.incidents, s.approvals, s.active, s.guarded, rs, cameras, selectedCamera]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const center = useMemo(() => netCenter(net), [net])
   const prov = (rs?.provenance ?? 'SIM') as string
@@ -101,6 +129,7 @@ export function MapView({ s }: { s: State }) {
     }
     if (layer.id === 'incidents') return `${object.i.kind} (${object.i.status}${object.i.status === 'SUSPECTED' ? ', hollow pin' : ''}) confidence ${Math.round((object.i.confidence ?? 0) * 100)}%`
     if (layer.id === 'actions') return object.tip
+    if (layer.id === 'cam-pins') return `Camera ${object.id} (${object.source === 'osm' ? 'OSM' : 'placed'}${object.direction_deg == null ? ', direction unknown' : `, facing ${Math.round(object.direction_deg)}°`})\n${CAM_TIP}\n© OpenStreetMap contributors`
     return null
   }
 
@@ -111,9 +140,11 @@ export function MapView({ s }: { s: State }) {
         {Object.entries(LOS).map(([k, v]) => <span key={k}><i style={{ background: `rgb(${v.color})` }} />{v.label}</span>)}
         <span><i className="dashed" />dashed = predicted 10 min</span>
         <span>◯ ? suspected</span><span>● ! confirmed</span>
+        {cameras.length > 0 && <span><i style={{ background: `rgb(${MAP.camera})`, borderRadius: 6 }} />OSM camera <i style={{ border: `2px solid rgb(${MAP.cameraPlaced})`, borderRadius: 6 }} />placed camera · © OpenStreetMap contributors</span>}
       </div>
       {!net ? <div className="map-loading">Loading network…</div> : (
-        <DeckGL key="deck" initialViewState={{ ...center, zoom: 14, pitch: 0, bearing: 0 }} controller layers={layers} getTooltip={getTooltip as any}>
+        <DeckGL key="deck" initialViewState={{ ...center, zoom: 14, pitch: 0, bearing: 0 }} controller layers={layers} getTooltip={getTooltip as any}
+          onClick={(i: any) => { if (i?.layer?.id === 'cam-pins' && i.object && onPickCamera) onPickCamera(i.object.id) }}>
           <Map mapStyle={STYLE} attributionControl={true} onError={() => setOffline(true)} onData={e => { if ((e as any).tile) setOffline(false) }} />
         </DeckGL>
       )}

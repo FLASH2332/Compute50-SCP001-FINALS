@@ -19,6 +19,20 @@ from brains.profiles import SpeedProfileStore
 from brains.recovery import estimate_recovery
 
 
+CAMERA_CRASH_MIN = 0.8  # a camera crash report at least this strong starts an incident on its own
+
+
+def camera_alert(extra_evidence, now_sim, stale_after_s) -> bool:
+    """True when a fresh camera item of strength >= CAMERA_CRASH_MIN is among the evidence (option a, 2.5)."""
+    return any(
+        e.source_type == "camera"
+        and not e.contradicts
+        and e.strength >= CAMERA_CRASH_MIN
+        and (now_sim - e.ts_sim) <= stale_after_s
+        for e in extra_evidence or []
+    )
+
+
 def classify_incident_kind(
     seg: SegmentState,
     free_speed_mps: float,
@@ -137,7 +151,10 @@ class IncidentDetector:
             tr.recent_speeds.pop(0)
             tr.recent_occupancies.pop(0)
 
-        anomalous = self._is_anomalous_sample(seg, free_speed_mps, hour, tr)
+        speed_anomalous = self._is_anomalous_sample(seg, free_speed_mps, hour, tr)
+        # a strong fresh camera crash report is an abnormal sample by itself; it can only
+        # suspect, because it adds no loop evidence and CONFIRMED needs a second source type
+        anomalous = speed_anomalous or camera_alert(extra_evidence, now_sim, self.cfg.stale_after_sim_s)
         if anomalous:
             tr.anomaly_streak += 1
             tr.normal_since_sim = None
@@ -179,14 +196,15 @@ class IncidentDetector:
             return None
 
         evidence = list(extra_evidence or [])
-        evidence.append(
-            EvidenceItem(
-                source_type="loop",
-                strength=0.9,
-                ts_sim=now_sim,
-                detail=f"speed={seg.speed_mps:.1f} occ={seg.occupancy:.2f}",
+        if speed_anomalous:
+            evidence.append(
+                EvidenceItem(
+                    source_type="loop",
+                    strength=0.9,
+                    ts_sim=now_sim,
+                    detail=f"speed={seg.speed_mps:.1f} occ={seg.occupancy:.2f}",
+                )
             )
-        )
         fused = self.fusion.fuse(evidence, now_sim)
         status = fused.status or IncidentStatus.SUSPECTED
         resolved_kind = kind or classify_incident_kind(

@@ -98,3 +98,17 @@ export interface Net {
   junctions: Record<string, { id?: string; name?: string; lon: number; lat: number }>
   cameras?: any
 }
+
+// Cameras, clips and live speeds (served by api/video.py and api/live.py)
+export interface Camera {
+  id: string; osm_id?: number | string | null; lon: number; lat: number
+  direction_deg?: number | null; zone?: string; source: 'osm' | 'placed'; sees: string[]
+}
+export interface Clip {
+  clip_id: string; kind: 'crash' | 'normal' | 'pothole'; credit: string; source: string; licence: string
+  media_url: string | null
+  summary: { crash_confidence?: number; stopped_vehicles?: number; counts_by_class?: Record<string, number> }
+}
+export interface PlayResult { status: string; camera_id: string; clip_id: string; event: any | null; segment_id: string | null; note?: string }
+export interface LiveRoad { segment_id: string; name: string; real_kmh: number | null; sim_kmh: number | null; real_tag: 'REAL'; sim_tag: 'SIM' }
+export interface LiveSpeeds { available: boolean; reason: string | null; credit: string; polled_at: string | null; caveats: string[]; roads: LiveRoad[] }

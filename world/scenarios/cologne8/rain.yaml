@@ -1,0 +1,5 @@
+# Heavy rain from 2 minutes in. `at` is seconds after the start. Segment ids from cologne8 (world/net_loader.py).
+seed: 2
+profile: net:cologne8
+events:
+  - {at: 120, type: "rain", rain_mm_h: 25}

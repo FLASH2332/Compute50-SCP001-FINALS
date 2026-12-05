@@ -88,7 +88,9 @@ class LLMClient:
         reasons = set()
         async with httpx.AsyncClient(transport=self.transport) as http:
             for p in self.cfg.get("providers") or []:
-                key = self.env.get(p["api_key_env"])
+                key = self.env.get(p.get("api_key_env", ""))
+                if not key and p.get("keyless"):  # local servers (Ollama) need no key; send a placeholder
+                    key = "none"
                 if not key:
                     log.info("llm skip provider=%s reason=no_key", p["name"])
                     continue

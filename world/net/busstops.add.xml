@@ -1,0 +1,36 @@
+<additional>
+    <busStop id="bs_07C8BWHC" lane="172853383#2_4" startPos="150.7" endPos="162.7" name="St Johns Hospital" friendlyPos="true"/>
+    <busStop id="bs_0FA0eKEE" lane="1110164317_2" startPos="27.5" endPos="39.5" name="Water Tank Koramangala" friendlyPos="true"/>
+    <busStop id="bs_0dfVqIaR" lane="-310665116#0_1" startPos="12.0" endPos="24.0" name="Jai Bheema Nagara" friendlyPos="true"/>
+    <busStop id="bs_0hJflgcZ" lane="559786861#2_1" startPos="60.7" endPos="72.7" name="Gangothri Circle" friendlyPos="true"/>
+    <busStop id="bs_1ll7NqMr" lane="1411121774#3_2" startPos="154.8" endPos="166.8" name="Kudure Mukha Colony" friendlyPos="true"/>
+    <busStop id="bs_2SScBpmv" lane="1110178624#6_2" startPos="214.6" endPos="226.6" name="Wipro Park Koramangala" friendlyPos="true"/>
+    <busStop id="bs_4FPjQrnR" lane="1110164315#0_3" startPos="560.5" endPos="572.5" name="St Johns Hospital" friendlyPos="true"/>
+    <busStop id="bs_4JM4AkoD" lane="350096404#1_3" startPos="184.7" endPos="196.7" name="St francis College" friendlyPos="true"/>
+    <busStop id="bs_58cclAcl" lane="40696222_3" startPos="378.7" endPos="390.7" name="Central Silk Board" friendlyPos="true"/>
+    <busStop id="bs_8l39ngYl" lane="150510724#0_3" startPos="12.0" endPos="24.0" name="Water Tank Koramangala" friendlyPos="true"/>
+    <busStop id="bs_DqKk9fnb" lane="1110164317_2" startPos="73.4" endPos="85.4" name="Water Tank Koramangala" friendlyPos="true"/>
+    <busStop id="bs_KKASHmOb" lane="195162439_1" startPos="12.0" endPos="24.0" name="Kuvempunagara Bus Stand (BTM Layout)" friendlyPos="true"/>
+    <busStop id="bs_Mzuvo4eN" lane="1208112303_3" startPos="143.8" endPos="155.8" name="Central Silk Board" friendlyPos="true"/>
+    <busStop id="bs_OM1b4BlG" lane="92196679#0_2" startPos="839.6" endPos="851.6" name="Madivala" friendlyPos="true"/>
+    <busStop id="bs_QgTd6vtt" lane="1110164315#0_3" startPos="12.0" endPos="24.0" name="Water Tank Koramangala" friendlyPos="true"/>
+    <busStop id="bs_SGvOhOJF" lane="133763768#5_2" startPos="35.0" endPos="47.0" name="Kendriya Sadana Koramangala" friendlyPos="true"/>
+    <busStop id="bs_U8e4K9PY" lane="1109914039#1_3" startPos="59.6" endPos="71.6" name="Kuvempunagara ( BTM Layout)" friendlyPos="true"/>
+    <busStop id="bs_ZqCQoqIj" lane="133763768#1_2" startPos="22.8" endPos="34.8" name="Madivala Masidi" friendlyPos="true"/>
+    <busStop id="bs_c4JvQ68b" lane="380980308#0_3" startPos="297.2" endPos="309.2" name="SI Apartment HSR Layout" friendlyPos="true"/>
+    <busStop id="bs_eCHNMF1U" lane="92196679#0_2" startPos="24.1" endPos="36.1" name="Krupanidhi College" friendlyPos="true"/>
+    <busStop id="bs_gAO0Rv28" lane="-310665116#1_1" startPos="64.8" endPos="76.8" name="Jai Bheema Nagara" friendlyPos="true"/>
+    <busStop id="bs_gbT9gaiJ" lane="148210029_3" startPos="12.0" endPos="24.0" name="Ayyappaswamy Temple Madivala" friendlyPos="true"/>
+    <busStop id="bs_htafGlrW" lane="370328588#2_2" startPos="12.0" endPos="24.0" name="Central Silk Board" friendlyPos="true"/>
+    <busStop id="bs_hy3zXLW7" lane="631197944#4_3" startPos="12.0" endPos="24.0" name="St francis College" friendlyPos="true"/>
+    <busStop id="bs_jWaO3S8S" lane="491889864#5_1" startPos="66.2" endPos="78.2" name="Kuvempunagara Bus Stand (BTM Layout)" friendlyPos="true"/>
+    <busStop id="bs_lBIC04me" lane="1108993651#0_1" startPos="50.7" endPos="62.7" name="Central Silk Board" friendlyPos="true"/>
+    <busStop id="bs_lBmam8mR" lane="1196514116#0_3" startPos="52.6" endPos="64.6" name="Roopena Agrahara" friendlyPos="true"/>
+    <busStop id="bs_p4PwnGUN" lane="1073384217#1_3" startPos="57.5" endPos="69.5" name="Central Silk Board" friendlyPos="true"/>
+    <busStop id="bs_paWyHNm1" lane="1534247766#0_3" startPos="12.0" endPos="24.0" name="SI Apartment HSR Layout" friendlyPos="true"/>
+    <busStop id="bs_q8FfYqqM" lane="150510724#6_3" startPos="12.0" endPos="24.0" name="Kudure Mukha Colony" friendlyPos="true"/>
+    <busStop id="bs_qg3wD8Qt" lane="160331539#3_1" startPos="45.6" endPos="57.6" name="Central Silk Board" friendlyPos="true"/>
+    <busStop id="bs_qih5mR2N" lane="491889865#6_3" startPos="113.8" endPos="125.8" name="Central Silk Board" friendlyPos="true"/>
+    <busStop id="bs_sxeel7cJ" lane="464465165#0_3" startPos="67.7" endPos="79.7" name="Madivala" friendlyPos="true"/>
+    <busStop id="bs_u7HHsVju" lane="1110164312#0_3" startPos="19.9" endPos="31.9" name="St Johns Hospital" friendlyPos="true"/>
+</additional>

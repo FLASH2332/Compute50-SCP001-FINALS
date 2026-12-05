@@ -19,7 +19,21 @@ llm:
   providers: []                       # ordered; entries skipped when their key env var is unset
   # - {name: groq, kind: openai_compat, base_url: https://api.groq.com/openai/v1, model: <id>, api_key_env: GROQ_API_KEY}
   # - {name: openrouter, kind: openai_compat, base_url: https://openrouter.ai/api/v1, model: <id>, api_key_env: OPENROUTER_API_KEY}
+  # - {name: ollama, kind: openai_compat, base_url: http://localhost:11434/v1, model: "qwen3:8b-q4_K_M", api_key_env: OLLAMA_API_KEY, keyless: true}   # local; no key needed (placeholder sent when the env var is unset)
   # - {name: anthropic, kind: anthropic, base_url: https://api.anthropic.com, model: <id>, api_key_env: ANTHROPIC_API_KEY}
+bench_llm:                            # local-model benchmark only (bench/llm_compare.py); the running system never reads this
+  backend: ollama                     # OpenAI-compatible server
+  base_url: http://localhost:11434/v1
+  api_key_env: OLLAMA_API_KEY         # optional; a placeholder is sent when unset
+  temperature: 0
+  seed: 7                             # fixed so reruns on one machine agree
+  json_schema: true                   # response_format json_schema from the pydantic output model; false = plain json_object
+  deadline_s: 120                     # per call, benchmark only (live deadline_s is 6): cold model loads and CPU runs are slow
+  target_machine: {gpu: "8 GB VRAM class", vram_gb: 8, ram_gb: 16}   # ASSUMED: the user's machine, for the README only
+  candidates:                         # tags as in `ollama pull`; check them with `ollama list`
+    - {model: "qwen3:8b-q4_K_M", label: "Qwen3 8B", quant: q4_K_M, extra_body: {reasoning_effort: none}}   # thinking off: JSON only
+    - {model: "llama3.1:8b-instruct-q4_K_M", label: "Llama 3.1 8B", quant: q4_K_M}
+    - {model: "qwen2.5:3b-instruct-q4_K_M", label: "Qwen2.5 3B", quant: q4_K_M}   # low-end option; llama3.2:3b is the alternative
 reports:
   per_sender_per_min: 5
   duplicate_window_sim_s: 600

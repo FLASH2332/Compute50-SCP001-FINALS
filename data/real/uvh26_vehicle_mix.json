@@ -1,0 +1,46 @@
+{
+ "provenance": "REAL",
+ "source": "UVH-26 majority-vote annotations (train + val), https://huggingface.co/datasets/iisc-aim/UVH-26",
+ "scope": "Bengaluru-wide Safe City CCTV, Feb 2025, 06:00-18:00; not Silk Board-specific. Boxes, not unique vehicles.",
+ "credit": "UVH-26, AIM @ IISc (Sharma et al., arXiv:2511.02563), CC BY 4.0",
+ "images": 26646,
+ "class_counts": {
+  "Two-wheeler": 149730,
+  "Three-wheeler": 52428,
+  "Hatchback": 30290,
+  "LCV": 17345,
+  "Sedan": 15950,
+  "SUV": 13175,
+  "Truck": 13011,
+  "Bus": 9286,
+  "MUV": 6523,
+  "Bicycle": 3391,
+  "Van": 2186,
+  "Tempo-traveller": 1680,
+  "Mini-bus": 873,
+  "Others": 352
+ },
+ "mapping": {
+  "Two-wheeler": "two_wheeler",
+  "Three-wheeler": "auto",
+  "Hatchback": "car",
+  "Sedan": "car",
+  "SUV": "car",
+  "MUV": "car",
+  "Van": "car",
+  "Tempo-traveller": "car",
+  "Bus": "bus",
+  "Mini-bus": "bus",
+  "Truck": "truck",
+  "LCV": "truck",
+  "Bicycle": null,
+  "Others": null
+ },
+ "shares": {
+  "two_wheeler": 0.4792,
+  "auto": 0.1678,
+  "car": 0.2234,
+  "bus": 0.0325,
+  "truck": 0.0971
+ }
+}

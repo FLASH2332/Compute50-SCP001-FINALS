@@ -136,7 +136,7 @@ button.mode-manual:hover:not(:disabled) { background: var(--attention-bg); borde
 .kpi.stale { background: var(--ground); }
 .kpi.stale .kpi-value { color: var(--ink-2); }
 
-.main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) clamp(340px, 28vw, 440px); grid-template-rows: minmax(0, 1fr); min-height: 0; }
+.main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 300px clamp(340px, 28vw, 440px); grid-template-rows: minmax(0, 1fr); min-height: 0; }
 
 /* ---------- map ---------- */
 .map { position: relative; min-height: 0; background: var(--ground); }
@@ -150,6 +150,19 @@ button.mode-manual:hover:not(:disabled) { background: var(--attention-bg); borde
 .maplegend i.dashed { height: 0; border-top: 3px dashed var(--ink-2); }
 .mapbadge { right: var(--s2); top: var(--s2); }
 .map .maplibregl-ctrl-bottom-right { bottom: auto; top: 36px; }
+
+/* ---------- live speeds and demo video ---------- */
+.side { display: grid; gap: var(--s2); align-content: start; overflow-y: auto; min-height: 0; padding: var(--s2); border-left: 1px solid var(--line); }
+.side-panel { display: grid; gap: var(--s2); background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius-panel); padding: var(--s2) var(--s3); }
+.side-panel .row { margin-top: 0; }
+.side-panel label { display: grid; gap: var(--s1); color: var(--ink-2); font-size: var(--t-small); }
+.live-tbl { width: 100%; font-variant-numeric: tabular-nums; }
+.live-down { color: var(--attention-ink); border: 1px dashed var(--attention-ink); border-radius: var(--radius); padding: var(--s1) var(--s2); }
+.caveats { margin: 0; padding-left: var(--s4); color: var(--ink-2); font-size: var(--t-small); }
+.clipview { display: grid; gap: var(--s1); }
+.clipview video, .clipview img { width: 100%; max-height: 160px; object-fit: contain; border-radius: var(--radius); background: var(--ink); }
+.clipview p { margin: 0; }
+.clip-missing { border: 1px dashed var(--line-strong); border-radius: var(--radius); color: var(--ink-2); text-align: center; padding: var(--s5) var(--s2); }
 
 /* ---------- approval column ---------- */
 .approvals { overflow-y: auto; min-height: 0; padding: var(--s3); border-left: 1px solid var(--line); background: var(--ground); }
