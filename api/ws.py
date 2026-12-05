@@ -29,6 +29,12 @@ def router(bus, live, desk) -> APIRouter:
             except asyncio.QueueFull:
                 pass  # a later change or a reconnect snapshot repairs it
 
+        def on_reset():
+            while not out.empty():  # frames of the old run
+                out.get_nowait()
+            data = build_snapshot(live, desk, desk.clock())
+            out.put_nowait({"kind": "snapshot", "reset": True, "server_ts_wall": data["server_ts_wall"], "data": data})
+
         async def listen():
             try:
                 while True:
@@ -45,6 +51,7 @@ def router(bus, live, desk) -> APIRouter:
         snapshot = build_snapshot(live, desk, desk.clock())
         bus.subscribe("*", on_msg, name)
         desk.listeners.append(on_cards)
+        live.on_reset.append(on_reset)
         tasks = []
         try:
             await ws.send_json({"kind": "snapshot", "server_ts_wall": snapshot["server_ts_wall"], "data": snapshot})
@@ -57,5 +64,6 @@ def router(bus, live, desk) -> APIRouter:
                 t.cancel()
             bus.unsubscribe(name)
             desk.listeners.remove(on_cards)
+            live.on_reset.remove(on_reset)
 
     return r

@@ -85,6 +85,7 @@ class Controls:
         if self.world != "fake":
             raise NotImplementedError
         await self._stop_replay()
+        self.bus.forget_run()  # before live_state, which sends consoles the new snapshot
         for part in (self.trace, self.desk, self.coordinator, getattr(self.bus, "live_state", None)):
             if part is not None:
                 (part.clear if part is self.trace else part.reset)()

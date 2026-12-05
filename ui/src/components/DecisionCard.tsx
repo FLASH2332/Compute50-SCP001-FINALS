@@ -36,7 +36,7 @@ export function DecisionCard({ trace, explanation, loadingExplanation }: { trace
         {trace.options?.length ? (
           <table><tbody>
             {trace.options.map(o => (
-              <tr key={o.option_id}>
+              <tr key={o.option_id} className={o.option_id === chosen ? 'chosen' : undefined}>
                 <td>{o.option_id === chosen ? '★ chosen' : ''}</td>
                 <td><b>{o.label ?? o.option_id}</b> <span className={`chip ${o.origin ?? 'rules'}`}>{o.origin ?? 'rules'}</span></td>
                 <td>{o.score?.total != null ? `score ${o.score.total}` : 'not scored'}</td>

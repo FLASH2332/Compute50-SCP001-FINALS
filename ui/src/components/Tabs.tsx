@@ -15,7 +15,7 @@ import { DemoPanel } from '../demo/DemoPanel'
 const TABS = ['Timeline', 'Decision card', 'Reports', 'Forecast', 'Learning', 'Demo'] as const
 type Tab = (typeof TABS)[number]
 
-const GLYPH: Record<string, string> = { 'event.incident': '⚑', 'intervention.proposal': '✎', 'intervention.plan': '▤', 'decision.guarded': '🛡', 'exec.command': '▶', 'exec.result': '✓', 'outcome.measure': '≈', 'operator.response': '☺', 'obs.parsed_report': '✉', 'system.mode': '⚙' }
+const GLYPH: Record<string, string> = { 'event.incident': '⚑', 'intervention.proposal': '✎', 'intervention.plan': '▤', 'decision.guarded': '◈', 'exec.command': '▶', 'exec.result': '✓', 'outcome.measure': '≈', 'operator.response': '◉', 'obs.parsed_report': '❝', 'system.mode': '◐' }
 
 function useTrace(cid: string | undefined, tick: number) {
   const [trace, setTrace] = useState<Trace | null>(null)
@@ -50,11 +50,11 @@ export function Tabs({ s }: { s: State }) {
     <section className="tabs" aria-label="Details">
       <div className="tabbar" role="tablist">
         {TABS.map(t => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>{t}</button>)}
-        <span className="spacer" style={{ flex: 1 }} />
+        <span className="spacer" />
         {incs.length > 0 && (
           <label className="dim">Incident{' '}
             <select value={cid} onChange={e => dispatch({ type: 'select', cid: e.target.value })}>
-              {incs.map(i => <option key={i.incident_id} value={i.incident_id}>{i.incident_id} · {i.kind} · {i.status}</option>)}
+              {incs.map(i => <option key={i.incident_id} value={i.incident_id}>{i.incident_id}, {i.kind}, {i.status}</option>)}
             </select>
           </label>
         )}
@@ -62,9 +62,9 @@ export function Tabs({ s }: { s: State }) {
       <div className="tabbody">
         {tab === 'Timeline' && (
           <>
-            <label className="dim"><input type="checkbox" checked={onlySelected} onChange={e => setOnlySelected(e.target.checked)} /> only the selected incident</label>
+            <label className="check dim"><input type="checkbox" checked={onlySelected} onChange={e => setOnlySelected(e.target.checked)} /> Only the selected incident</label>
             {!items.length && <p className="dim">Nothing has happened yet.</p>}
-            <ul className="tl">{items.map((t, i) => <li key={i}><span className="t">{fmtClock(t.ts_sim)}</span>{GLYPH[t.type ?? ''] ?? '•'} {t.text} <span className="dim">({t.source})</span></li>)}</ul>
+            <ul className="tl timeline">{items.map((t, i) => <li key={i}><span className="t">{fmtClock(t.ts_sim)}</span><span className="glyph" aria-hidden="true">{GLYPH[t.type ?? ''] ?? '•'}</span><span>{t.text}</span><span className="dim source">{t.source}</span></li>)}</ul>
           </>
         )}
         {tab === 'Decision card' && <DecisionCard trace={trace} explanation={exp} loadingExplanation={loading} />}

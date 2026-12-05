@@ -86,6 +86,11 @@ class Bus:
     def latest(self, type: str):
         return self._latest.get(type)
 
+    def forget_run(self) -> None:
+        """A new run starts: drop the clock and the last readings. net.info describes the map, so it stays."""
+        self.ts_sim = 0.0
+        self._latest = {t: m for t, m in self._latest.items() if t == "net.info"}
+
     async def drain(self) -> None:
         """Wait until every queue is empty and no handler runs (so cascades finish too)."""
         while self._inflight or any(s.items or s.busy for s in self._subs):

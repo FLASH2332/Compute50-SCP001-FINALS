@@ -52,7 +52,7 @@ export function DemoPanel() {
         </select>
         <button disabled={!log} onClick={() => act(() => demoApi.replayLog(log))}>Replay log</button>
       </div>
-      <p className="note">Recording the fallback video: Win+Alt+R (Game Bar) or OBS.</p>
+      <p className="dim">Recording the fallback video: Win+Alt+R (Game Bar) or OBS.</p>
       {note && <span className="note" role="status">{note}</span>}
     </section>
   )

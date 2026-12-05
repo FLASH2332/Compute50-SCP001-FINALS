@@ -7,15 +7,16 @@ interface Learning {
   proposals: { msg_id?: string; summary?: string; [k: string]: any }[]
 }
 
-const W = 300, H = 100
+const W = 340, H = 110, L = 40
 
 function Curve({ points }: { points: Learning['curve'] }) {
-  const x = (n: number) => 10 + (points.length < 2 ? 0 : ((n - 1) / (points.length - 1)) * (W - 20))
+  const x = (n: number) => L + (points.length < 2 ? 0 : ((n - 1) / (points.length - 1)) * (W - L - 10))
   const y = (s: number) => H - 10 - s * (H - 20)
   return (
-    <svg width={W} height={H} role="img" aria-label="Share of improved outcomes over episodes">
-      <polyline fill="none" stroke="#7fb7ff" strokeWidth="2" points={points.map(p => `${x(p.n)},${y(p.improved_share)}`).join(' ')} />
-      {points.map(p => <circle key={p.n} cx={x(p.n)} cy={y(p.improved_share)} r="3" fill="#7fb7ff"><title>{`episode ${p.n}: ${Math.round(p.improved_share * 100)}% improved`}</title></circle>)}
+    <svg className="chart" width={W} height={H} role="img" aria-label="Share of improved outcomes over episodes">
+      {[0, 1].map(s => <g key={s}><line className="axis" x1={L} y1={y(s)} x2={W - 10} y2={y(s)} /><text x={0} y={y(s) + 4}>{s * 100}%</text></g>)}
+      <polyline className="series" points={points.map(p => `${x(p.n)},${y(p.improved_share)}`).join(' ')} />
+      {points.map(p => <circle key={p.n} cx={x(p.n)} cy={y(p.improved_share)} r="3" className="point"><title>{`episode ${p.n}: ${Math.round(p.improved_share * 100)}% improved`}</title></circle>)}
     </svg>
   )
 }
@@ -37,7 +38,7 @@ export function LearningView({ data }: { data: Learning }) {
       <h4>Policy proposals</h4>
       {!data.proposals.length && <p className="dim">None.</p>}
       {data.proposals.map((p, i) => (
-        <div className="standing" key={p.msg_id ?? i}>
+        <div className="callout" key={p.msg_id ?? i}>
           {p.summary ?? JSON.stringify(p)}{' '}
           <button disabled>Promote?</button> <span className="dim">promotion needs B's authority ladder (B11)</span>
         </div>

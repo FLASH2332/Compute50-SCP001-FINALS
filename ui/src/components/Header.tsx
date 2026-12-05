@@ -24,12 +24,13 @@ export function Header({ s }: { s: State }) {
       <h1>Traffic control room</h1>
       <span className="clock">Sim {fmtClock(s.ts_sim)} <Tag p="SIM" /></span>
       <span className="legend" aria-label="Provenance legend">
-        {(['REAL', 'SIM', 'SYNTHETIC'] as const).map(p => <span key={p}><Tag p={p} /> {PROV_HELP[p]}</span>)}
+        {(['REAL', 'SIM', 'SYNTHETIC'] as const).map(p => <span key={p}><Tag p={p} /> <span className="help">{PROV_HELP[p]}</span></span>)}
       </span>
       <span className="spacer" />
+      <div className="controls">
       <label className="op">Operator <input value={op} placeholder="id" onChange={e => { setOp(e.target.value); setOperator(e.target.value) }} /></label>
       <button className={`mode mode-${s.mode}`} onClick={() => setModeAsk(true)} title="Switch between automatic and manual control">
-        {s.mode === 'auto' ? '⚙ AUTO mode' : '✋ MANUAL mode'} → {next}
+        {s.mode === 'auto' ? 'AUTO' : 'MANUAL'} mode, switch to {next}
       </button>
       <button onClick={() => demo(api.adversarial)}>⚠ Adversarial test</button>
       <select aria-label="Scenario" value={mockName() ?? ''} onChange={e => e.target.value && demo(() => api.scenario(e.target.value))}>
@@ -37,11 +38,12 @@ export function Header({ s }: { s: State }) {
         {SCENARIOS.map(n => <option key={n} value={n}>{n}</option>)}
       </select>
       {note && <span className="note" role="status">{note}</span>}
+      </div>
       {modeAsk && (
         <Modal title={`Switch to ${next} mode`} onClose={() => setModeAsk(false)}>
           <label>Operator id <input value={op} onChange={e => { setOp(e.target.value); setOperator(e.target.value) }} /></label>
           <label>Reason <textarea autoFocus value={reason} onChange={e => setReason(e.target.value)} /></label>
-          <div className="row"><button onClick={submitMode}>Confirm</button><button onClick={() => setModeAsk(false)}>Cancel</button></div>
+          <div className="row"><button className="primary" onClick={submitMode}>Confirm</button><button onClick={() => setModeAsk(false)}>Cancel</button></div>
         </Modal>
       )}
     </header>

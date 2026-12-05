@@ -9,17 +9,14 @@ import { actionTarget } from '../core/cards'
 import { filterSegments, LOS, locate, losFromSpeed, losInfo, netCenter } from '../core/net'
 import { isStale } from '../core/time'
 import { Tag } from './bits'
+import { FONT_DISPLAY, MAP } from '../theme'
 
 const STYLE: any = {
   version: 8,
   sources: { osm: { type: 'raster', tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 19, attribution: '© OpenStreetMap contributors' } },
-  // dark background stays visible when tiles cannot load (offline fallback)
-  layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#101820' } }, { id: 'osm', type: 'raster', source: 'osm', paint: { 'raster-opacity': 0.55, 'raster-saturation': -0.6 } }],
+  // plain background stays visible when tiles cannot load (offline fallback)
+  layers: [{ id: 'bg', type: 'background', paint: { 'background-color': `rgb(${MAP.ground})` } }, { id: 'osm', type: 'raster', source: 'osm', paint: { 'raster-opacity': 0.5, 'raster-saturation': -0.85 } }],
 }
-const GREY: [number, number, number] = [110, 115, 125]
-const AMBER: [number, number, number] = [227, 160, 8]
-const GREEN: [number, number, number] = [63, 185, 80]
-const RED: [number, number, number] = [248, 81, 73]
 
 interface Seg { id: string; path: [number, number][]; los?: string; stale: boolean; free: number; speed?: number; tip: string }
 
@@ -55,12 +52,12 @@ export function MapView({ s }: { s: State }) {
     const cams = Object.values((net.cameras ?? {}) as Record<string, any>).filter(c => c && c.lon != null)
     const markers: { pos: [number, number]; label: string; color: [number, number, number]; tip: string }[] = []
     const add = (a: any, label: string, color: [number, number, number]) => { const pos = locate(net, actionTarget(a)); if (pos) markers.push({ pos, label, color, tip: `${a.kind} ${label}` }) }
-    s.approvals.filter(c => c.status === undefined || c.status === 'pending').forEach(c => (c.actions ?? []).forEach(a => add(a, '… PENDING', AMBER)))
+    s.approvals.filter(c => c.status === undefined || c.status === 'pending').forEach(c => (c.actions ?? []).forEach(a => add(a, '… PENDING', MAP.pending)))
     s.active.forEach(a => {
       const act = s.guarded[a.decision_id ?? '']?.actions?.find((x: any) => x.action?.action_id === a.action_id)?.action
-      if (act) add(act, '✓ ' + act.kind, GREEN)
+      if (act) add(act, '✓ ' + act.kind, MAP.done)
     })
-    Object.values(s.guarded).forEach(g => (g.actions ?? []).filter((x: any) => x.tier === 'BLOCKED').forEach((x: any) => add(x.action, '✕ BLOCKED ' + (x.checks ?? []).filter((c: any) => !c.passed).map((c: any) => c.rule_id).join(','), RED)))
+    Object.values(s.guarded).forEach(g => (g.actions ?? []).filter((x: any) => x.tier === 'BLOCKED').forEach((x: any) => add(x.action, '✕ BLOCKED ' + (x.checks ?? []).filter((c: any) => !c.passed).map((c: any) => c.rule_id).join(','), MAP.danger)))
 
     return [
       new PathLayer<Seg>({
@@ -71,23 +68,23 @@ export function MapView({ s }: { s: State }) {
       new PathLayer<Seg>({
         id: 'segments', data: segs, getPath: (d: Seg) => d.path, widthUnits: 'pixels', capRounded: true, pickable: true,
         getWidth: (d: Seg) => (d.los === 'F' || d.los === 'E' ? 5 : 3),
-        getColor: (d: Seg) => (d.stale ? [...GREY, 140] : [...losInfo(d.los).color, d.los ? 255 : 120]) as any,
+        getColor: (d: Seg) => (d.stale ? [...MAP.stale, 140] : [...losInfo(d.los).color, d.los ? 255 : 120]) as any,
         updateTriggers: { getColor: [rs?.ts_sim], getWidth: [rs?.ts_sim] },
       }),
       new ScatterplotLayer({
         id: 'risk', data: risk, getPosition: (d: any) => d.pos, getRadius: (d: any) => 30 + 120 * (d.m.score ?? 0), radiusUnits: 'meters',
-        getFillColor: (d: any) => [248, 81, 73, 40 + 100 * (d.m.score ?? 0)], getLineColor: [248, 81, 73, 220], stroked: true, lineWidthMinPixels: 1, pickable: true,
+        getFillColor: (d: any) => [...MAP.danger, 30 + 90 * (d.m.score ?? 0)], getLineColor: [...MAP.danger, 200], stroked: true, lineWidthMinPixels: 1, pickable: true,
       }),
-      new ScatterplotLayer({ id: 'cameras', data: cams, getPosition: (d: any) => [d.lon, d.lat], getRadius: 6, radiusUnits: 'pixels', getFillColor: [160, 170, 255] }),
+      new ScatterplotLayer({ id: 'cameras', data: cams, getPosition: (d: any) => [d.lon, d.lat], getRadius: 6, radiusUnits: 'pixels', getFillColor: MAP.camera }),
       new ScatterplotLayer({
         id: 'incidents', data: incs, getPosition: (d: any) => d.pos, radiusUnits: 'pixels', getRadius: 13, stroked: true, filled: true, lineWidthUnits: 'pixels', getLineWidth: 3,
-        getFillColor: (d: any) => (d.i.status === 'CONFIRMED' ? [248, 81, 73, 255] : [13, 17, 23, 200]), // hollow = only suspected
-        getLineColor: [248, 81, 73, 255], pickable: true,
+        getFillColor: (d: any) => (d.i.status === 'CONFIRMED' ? MAP.danger : MAP.paper), // hollow = only suspected
+        getLineColor: MAP.danger, pickable: true,
       }),
-      new TextLayer({ id: 'inc-glyph', data: incs, getPosition: (d: any) => d.pos, getText: (d: any) => (d.i.status === 'CONFIRMED' ? '!' : '?'), getSize: 16, getColor: [255, 255, 255, 255], fontWeight: 700, characterSet: 'auto' } as any),
+      new TextLayer({ id: 'inc-glyph', data: incs, getPosition: (d: any) => d.pos, getText: (d: any) => (d.i.status === 'CONFIRMED' ? '!' : '?'), getSize: 16, getColor: (d: any) => (d.i.status === 'CONFIRMED' ? MAP.onMarker : MAP.danger), fontFamily: FONT_DISPLAY, fontWeight: 700, characterSet: 'auto' } as any),
       new TextLayer({
-        id: 'actions', data: markers, getPosition: (d: any) => d.pos, getText: (d: any) => d.label, getColor: [255, 255, 255, 255], getSize: 13, getPixelOffset: [0, 24],
-        background: true, getBackgroundColor: (d: any) => [...d.color, 230], backgroundPadding: [4, 2], characterSet: 'auto', fontWeight: 700, pickable: true,
+        id: 'actions', data: markers, getPosition: (d: any) => d.pos, getText: (d: any) => d.label, getColor: MAP.onMarker, getSize: 13, getPixelOffset: [0, 24], fontFamily: FONT_DISPLAY,
+        background: true, getBackgroundColor: (d: any) => d.color, backgroundPadding: [4, 2], characterSet: 'auto', fontWeight: 700, pickable: true,
       } as any),
     ]
   }, [net, segs, s.perSegment, s.incidents, s.approvals, s.active, s.guarded, rs]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -112,10 +109,10 @@ export function MapView({ s }: { s: State }) {
       <div className="mapbadge"><Tag p={prov} /> {offline ? '⚠ Offline: map tiles unavailable, showing road geometry only' : 'road data'}</div>
       <div className="maplegend" aria-label="Congestion legend">
         {Object.entries(LOS).map(([k, v]) => <span key={k}><i style={{ background: `rgb(${v.color})` }} />{v.label}</span>)}
-        <span><i style={{ border: '1px dashed #ccc' }} />dashed = predicted 10 min</span>
+        <span><i className="dashed" />dashed = predicted 10 min</span>
         <span>◯ ? suspected</span><span>● ! confirmed</span>
       </div>
-      {!net ? <div style={{ padding: 16 }}>Loading network…</div> : (
+      {!net ? <div className="map-loading">Loading network…</div> : (
         <DeckGL key="deck" initialViewState={{ ...center, zoom: 14, pitch: 0, bearing: 0 }} controller layers={layers} getTooltip={getTooltip as any}>
           <Map mapStyle={STYLE} attributionControl={true} onError={() => setOffline(true)} onData={e => { if ((e as any).tile) setOffline(false) }} />
         </DeckGL>

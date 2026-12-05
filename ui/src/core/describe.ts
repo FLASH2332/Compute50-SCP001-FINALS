@@ -1,5 +1,7 @@
 import type { Msg, TimelineItem } from '../types'
 
+const oneDecimal = (v: unknown) => (typeof v === 'number' ? Math.round(v * 10) / 10 : v)
+
 const first = (a?: any[]) => (a && a.length ? a[0] : undefined)
 
 /** Plain-words line for a bus message (mirrors api/snapshot.py describe; used for live frames). */
@@ -15,7 +17,7 @@ export function describe(m: Msg): string {
       return `${m.agent} agent proposes ${kinds || 'no actions'}`
     }
     case 'intervention.plan': return `Coordinator built a plan with ${(m.options ?? []).length} option(s)` + ((m.conflicts_resolved ?? []).length ? ` and settled ${(m.conflicts_resolved ?? []).length} conflict(s)` : '')
-    case 'eval.result': return `Option ${m.option_id} simulated: ${m.delay_s}s delay, ${m.queue_veh} vehicles queued`
+    case 'eval.result': return `Option ${m.option_id} simulated: ${oneDecimal(m.delay_s)}s delay, ${m.queue_veh} vehicles queued`
     case 'decision.choice': return `Chose option ${m.chosen_option_id}`
     case 'decision.guarded': {
       const acts = m.actions ?? []
@@ -41,5 +43,6 @@ export const toTimelineItem = (m: Msg): TimelineItem => ({
   ts_sim: m.ts_sim, ts_wall: m.ts_wall, source: m.source, type: m.type, correlation_id: m.correlation_id, text: describe(m),
 })
 
-export const NOISY = new Set(['road.state', 'obs.camera', 'obs.weather', 'predict.forecast', 'risk.score', 'system.health'])
+// The same topics api/snapshot.py leaves out (tests/c/test_timeline.py checks)
+export const NOISY = new Set(['net.info', 'road.state', 'safety.conflicts', 'obs.camera', 'obs.weather', 'twin.kpi', 'predict.forecast', 'risk.score', 'system.health'])
 export { first }

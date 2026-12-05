@@ -19,7 +19,7 @@ export function App({ mock }: { mock?: string | null }) {
       <KpiStrip s={s} />
       <main className="main">
         <MapView s={s} />
-        <ApprovalColumn s={s} />
+        <ApprovalColumn key={s.run} s={s} />
       </main>
       <Tabs s={s} />
     </div>

@@ -23,11 +23,12 @@ export interface State {
   conflicts: number[] // ts_sim of each resolved conflict
   net: Net | null
   selectedCid?: string
+  run: number // counts demo resets, so panels can drop their own state
 }
 
 export const initialState = (): State => ({
   conn: 'connecting', offset: 0, mode: 'auto', health: {}, latest: {}, perSegment: {}, forecast: {}, incidents: {},
-  approvals: [], active: [], timeline: [], guarded: {}, parsed: [], standing: [], conflicts: [], net: null,
+  approvals: [], active: [], timeline: [], guarded: {}, parsed: [], standing: [], conflicts: [], net: null, run: 0,
 })
 
 export type Action =
@@ -101,7 +102,11 @@ export function reducer(s: State, a: Action): State {
     case 'frame': {
       const f = a.frame
       const withOffset = { ...s, offset: serverOffset(f.server_ts_wall, a.nowMs) }
-      if (f.kind === 'snapshot') return applySnapshot(withOffset, f.data)
+      if (f.kind === 'snapshot') {
+        // after a demo reset, start empty: the snapshot does not cover blocked markers, reports or standing approvals
+        const base = f.reset ? { ...initialState(), net: s.net, offset: withOffset.offset, run: s.run + 1 } : withOffset
+        return applySnapshot(base, f.data)
+      }
       if (f.kind === 'approvals') return { ...withOffset, approvals: sortCards(f.data) }
       return applyMsg(withOffset, { ...f.data, type: f.data.type ?? f.topic })
     }

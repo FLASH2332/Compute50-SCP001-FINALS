@@ -89,7 +89,7 @@ export interface Trace {
 export interface Standing { id: string; decision_id: string; scope: { kinds?: string[]; incident_kinds?: string[]; area?: string | null }; expires_ts_wall: number; operator_id?: string }
 
 export type Frame =
-  | { kind: 'snapshot'; server_ts_wall: number; data: Snapshot }
+  | { kind: 'snapshot'; reset?: boolean; server_ts_wall: number; data: Snapshot }
   | { kind: 'msg'; server_ts_wall: number; topic: string; data: Msg }
   | { kind: 'approvals'; server_ts_wall: number; data: Card[] }
 

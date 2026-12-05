@@ -5,6 +5,14 @@ from collections import deque
 from contracts.topics import TOPICS
 from coordinator.views import view
 
+
+def _one_decimal(v):
+    if not isinstance(v, float):
+        return v
+    v = round(v, 1)
+    return int(v) if v.is_integer() else v
+
+
 _PLAIN = {
     "event.incident": lambda d: f"Incident {d.get('kind')} on {d.get('segment_id')} is {str(d.get('status')).lower()}"
                                 f" (confidence {d.get('confidence')})",
@@ -12,7 +20,8 @@ _PLAIN = {
                                        f" [{d.get('priority_class')}]",
     "intervention.plan": lambda d: f"Coordinator merged proposals into {len(d.get('options', []))} option(s)"
                                    f", {len(d.get('conflicts_resolved', []))} conflict(s) resolved",
-    "eval.result": lambda d: f"Option {d.get('option_id')} evaluated: {d.get('status')}, delay {d.get('delay_s')} s",
+    "eval.result": lambda d: f"Option {d.get('option_id')} evaluated: {d.get('status')}"
+                             f", delay {_one_decimal(d.get('delay_s'))} s",
     "decision.choice": lambda d: f"Chose option {d.get('chosen_option_id')}",
     "decision.guarded": lambda d: "Guard checked " + ", ".join(
         f"{a['action']['kind']}={a.get('tier')}" for a in d.get("actions", [])),
@@ -69,6 +78,7 @@ class LiveState:
         self.timeline: deque = deque(maxlen=200)
         self._commands: dict[str, dict] = {}
         self.mode = "auto"
+        self.on_reset: list = []  # open consoles, told when the run starts over
 
     def attach(self) -> None:
         self.bus.subscribe("*", self.on_message, "live-state")
@@ -80,6 +90,8 @@ class LiveState:
         for d in self.per_segment.values():
             d.clear()
         self.mode = "auto"
+        for tell in list(self.on_reset):
+            tell()
 
     def on_message(self, msg) -> None:
         d = as_dict(msg)

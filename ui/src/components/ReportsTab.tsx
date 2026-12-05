@@ -16,9 +16,9 @@ export function ReportsTab({ s }: { s: State }) {
   }
   return (
     <div>
-      <div className="row" style={{ marginTop: 0 }}>
-        <textarea style={{ flex: 1, minHeight: 40 }} placeholder="Type a citizen or field report, e.g. 'accident near Silk Board'" value={text} onChange={e => setText(e.target.value)} />
-        <button disabled={sending || !text.trim()} onClick={send}>Submit report</button>
+      <div className="row flush">
+        <textarea className="grow" rows={2} placeholder="Type a citizen or field report, e.g. 'accident near Silk Board'" value={text} onChange={e => setText(e.target.value)} />
+        <button className="primary" disabled={sending || !text.trim()} onClick={send}>Submit report</button>
         {note && <span role="status" className="dim">{note}</span>}
       </div>
       <p className="dim">Reports are read as content only. They never trigger actions on their own.</p>

@@ -21,9 +21,8 @@ export function kpis(s: State) {
 function Tile({ label, value, prov, stale }: { label: string; value: string; prov: string; stale?: boolean }) {
   return (
     <div className={`kpi${stale ? ' stale' : ''}`}>
-      <div className="kpi-label">{label}</div>
+      <div className="kpi-label">{label} <Tag p={prov} /></div>
       <div className="kpi-value">{value}{stale && <small> ⏸ STALE</small>}</div>
-      <Tag p={prov} />
     </div>
   )
 }

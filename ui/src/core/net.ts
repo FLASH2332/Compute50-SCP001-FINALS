@@ -1,12 +1,12 @@
 import type { Net } from '../types'
 
 export const LOS: Record<string, { color: [number, number, number]; label: string }> = {
-  A: { color: [46, 160, 67], label: 'A free flow' },
-  B: { color: [96, 182, 60], label: 'B' },
-  C: { color: [214, 200, 40], label: 'C' },
-  D: { color: [240, 160, 30], label: 'D' },
-  E: { color: [230, 100, 30], label: 'E' },
-  F: { color: [215, 45, 45], label: 'F jammed' },
+  A: { color: [30, 132, 73], label: 'A free flow' },
+  B: { color: [100, 148, 30], label: 'B' },
+  C: { color: [170, 132, 0], label: 'C' },
+  D: { color: [208, 105, 0], label: 'D' },
+  E: { color: [190, 68, 15], label: 'E' },
+  F: { color: [145, 0, 40], label: 'F jammed' },
 }
 export const losInfo = (los?: string) => LOS[los ?? ''] ?? { color: [120, 120, 130] as [number, number, number], label: 'no data' }
 

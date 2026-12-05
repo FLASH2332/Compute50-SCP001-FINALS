@@ -30,5 +30,10 @@ export function SimilarEpisodes({ incidentId }: { incidentId: string }) {
       .then(b => live && setEps(b))
     return () => { live = false }
   }, [incidentId])
-  return eps === null ? <p className="dim">Loading similar episodes…</p> : <EpisodeList episodes={eps} />
+  return (
+    <>
+      <h4>Similar past episodes</h4>
+      {eps === null ? <p className="dim">Loading similar episodes…</p> : <EpisodeList episodes={eps} />}
+    </>
+  )
 }
