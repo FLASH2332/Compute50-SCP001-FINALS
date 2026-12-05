@@ -76,7 +76,13 @@ def route_file(profile):
 
 
 def sumo_args(profile, seed):
-    """Command-line arguments (without the binary) for one seeded run."""
+    """Command-line arguments (without the binary) for one seeded run.
+
+    A profile named `net:<name>` is a network from world/net_loader.py, not a Silk Board demand.
+    """
+    if profile.startswith("net:"):
+        from world.net_loader import load
+        return load(profile[4:]).sumo_args(seed)
     return [
         "--net-file", str(NET_FILE),
         "--route-files", str(route_file(profile)),

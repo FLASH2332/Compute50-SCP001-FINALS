@@ -1,6 +1,7 @@
 """Full-system benchmark: the integrated system against A's baselines, headless and unpaced.
 
     uv run python -m bench.run_system [--scenarios S02 S05] [--seeds 1 2 3] [--seconds 900]
+    uv run python -m bench.run_system --network cologne8   (after: uv run python -m world.nets.fetch)
         [--warmup 120] [--workers 2] [--policies approve_after_s timeouts_only]
         [--controllers fixed_time actuated max_pressure system system_no_llm] [--llm off|cache|live]
 
@@ -216,7 +217,10 @@ async def _system_run(scenario, controller, policy, seed, seconds, warmup_s, llm
         cfg["paths"].update(log_dir=str(Path(folder) / "logs"), trace_db=str(Path(folder) / "trace.sqlite"),
                             playbook_db=str(Path(folder) / "playbook.sqlite"))
         mode = "off" if controller == "system_no_llm" else llm
-        args = parse_args(["--scenario", scenario, "--no-twin", "--no-ui"] + (["--llm", mode] if mode else []))
+        profile = script.get("profile", "")
+        network = ["--network", profile[4:]] if profile.startswith("net:") else []  # world/net_loader.py
+        args = parse_args(["--scenario", scenario, "--no-twin", "--no-ui", *network]
+                          + (["--llm", mode] if mode else []))
         args.seed = seed
         system, collector, done, box = System(), Collector(), threading.Event(), {}
         factory = _bench_world(script, seconds, warmup_s, lambda: system.bridge.now, done, box)
@@ -387,6 +391,8 @@ def write_results(rows, seconds, warmup_s, policies=POLICIES, folder=RESULTS):
 def parse_args(argv=None):
     p = argparse.ArgumentParser(prog="bench.run_system", description=__doc__.splitlines()[0])
     p.add_argument("--scenarios", nargs="+", default=None, help=f"default {SETTINGS['scenarios']}")
+    p.add_argument("--network", default=None,
+                   help="run every scenario of a loaded network (world/net_loader.py), e.g. cologne8")
     p.add_argument("--seeds", nargs="+", type=int, default=[1, 2, 3])
     p.add_argument("--seconds", type=int, default=SETTINGS["seconds"], help="measured window")
     p.add_argument("--warmup", type=int, default=SETTINGS["warmup_s"])
@@ -399,6 +405,9 @@ def parse_args(argv=None):
 
 def main(argv=None):
     a = parse_args(argv)
+    if a.network and not a.scenarios:
+        from world.net_loader import load
+        a.scenarios = load(a.network).scenarios()
     rows = run(a.scenarios, a.seeds, a.seconds, a.warmup, a.workers, tuple(a.policies), tuple(a.controllers), a.llm)
     if not rows:
         print("no run finished", file=sys.stderr)

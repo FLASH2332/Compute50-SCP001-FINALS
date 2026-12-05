@@ -46,7 +46,10 @@ UNKNOWN_CONFIDENCE = 0.5  # a plan about an incident nobody confirmed (demo valu
 TIMEOUT_CHECK_S = 0.5
 
 
-def raw_net_info():
+def raw_net_info(loaded=None):
+    """The net.info dict of Silk Board, or of a `world.net_loader.LoadedNetwork`."""
+    if loaded is not None:
+        return loaded.raw_net_info()
     with gzip.open(NET_FILE, "rt", encoding="utf-8") as handle:
         return json.load(handle)
 
@@ -237,20 +240,31 @@ class System:
         self.parser.start()
         self.explainer = factories["Explainer"](llm)
 
-        translator = Translator(raw_net_info())
+        loaded = None
+        if getattr(args, "network", None):
+            from world.net_loader import load
+            loaded = load(args.network)
+        translator = Translator(raw_net_info(loaded))
         self.live = (world_factory or LiveWorld)(self.bus.publish, scenario=args.scenario, seed=args.seed,
                                                  speed=args.speed, paced=paced, twin=not args.no_twin)
-        net = load_person_a_net_info(NET_FILE)
+        net = load_person_a_net_info(loaded.net_info_path if loaded else NET_FILE)
         evaluator = evaluator or PersonAEvaluatorAdapter(LookAhead(self.live, translator))
-        pipeline = DecisionPipeline.for_silk_board(evaluator, net_info=net)
-        if RECORDING.exists():
+        if loaded:
+            pipeline = DecisionPipeline.for_loaded_network(evaluator, loaded)
+        else:
+            pipeline = DecisionPipeline.for_silk_board(evaluator, net_info=net)
+        if RECORDING.exists() and not loaded:  # the recording is Silk Board's
             for _, _, note in pipeline.train_forecaster(RECORDING, net).values():
                 log.info("forecaster: %s", note)
         self.bridge = BrainBridge(self.bus, pipeline, translator, clock=clock, on_decision=self.live.expect)
         self.bridge.attach()
         self.bus.subscribe("exec.command", self.live.deliver, "executor")
         self.bus.subscribe("obs.advisory", lambda m: self.live.deliver(messages.advisory_to_world(m)), "context")
-        self.bus.publish(console_run.load_net_info())
+        if loaded:
+            from contracts.fixtures import Foreign
+            self.bus.publish(Foreign(type="net.info", source="world", ts_sim=0, provenance="SIM", **loaded.raw_net_info()))
+        else:
+            self.bus.publish(console_run.load_net_info())
         await asyncio.to_thread(self.live.start)
         self._timeouts = asyncio.create_task(self._watch_timeouts())
         return self
@@ -277,6 +291,8 @@ def parse_args(argv=None):
     parser = argparse.ArgumentParser(prog="integration.run", description=__doc__.splitlines()[0])
     parser.add_argument("--scenario", default="S02", help="a scenario in world/scenarios or a demand profile")
     parser.add_argument("--seed", type=int, default=None, help="for a demand profile")
+    parser.add_argument("--network", default=None, help="a network in world/nets (see world/net_loader.py); "
+                        "--scenario is then one of its scenarios, e.g. cologne8/crash")
     parser.add_argument("--speed", type=float, default=1.0, help="1 to 5")
     parser.add_argument("--llm", choices=["off", "cache", "live"], default=None)
     parser.add_argument("--no-ui", action="store_true")

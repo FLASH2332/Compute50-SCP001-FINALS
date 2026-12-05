@@ -240,3 +240,7 @@ data/playbook.sqlite*
 
 # Benchmark datasets (fetched by bench/fetch_forecast_data.py)
 bench/data/*.h5
+
+# Networks fetched from other projects (licences differ from ours): world/nets/fetch.py
+world/nets/*/*
+!world/nets/*/SOURCE.md

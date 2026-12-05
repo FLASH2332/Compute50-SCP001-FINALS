@@ -112,6 +112,9 @@ def run(sim, sensors, meter, capture, actions, horizon_s, inspect):
     started = time.monotonic()
     inspect = inspect or {}
     live = pickle.loads(capture)
+    if live["profile"].startswith("net:"):  # serve() measured Silk Board; this copy runs a loaded network
+        from world.net_loader import load
+        sensors = load(live["profile"][4:]).make_sensors(meter.publish)
     args = list(sumo_args(live["profile"], live["seed"]))
     if live["programs"]:  # signal programs made at runtime, which the saved state refers to
         at = args.index("--additional-files") + 1

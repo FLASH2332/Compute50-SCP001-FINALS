@@ -48,6 +48,11 @@ class Translator:
         self._phases = {j: v["phases"] for j, v in net_info["junctions"].items()}
         self._min_green = load_guard_config().min_green_s
 
+    @classmethod
+    def for_network(cls, loaded):
+        """A translator for a `world.net_loader.LoadedNetwork`."""
+        return cls(loaded.raw_net_info())
+
     def greens(self, junction_id):
         """SUMO phase indices of each green group, in the order of the Guard's p1, p2..."""
         groups, open_group = [], False

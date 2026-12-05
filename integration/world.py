@@ -15,7 +15,7 @@ from world.bridge import STEP_S, World
 from world.clock import Clock
 from world.evaluator import Evaluator
 from world.executor import Executor
-from world.injector import SCENARIO_DIR, Injector
+from world.injector import SCENARIO_DIR, Injector, load_scenario
 from world.outcomes import Outcomes
 from world.sensors import Sensors
 from world.weather import Weather
@@ -100,7 +100,7 @@ class LiveWorld:
         self._outcomes = Outcomes(publish)
         world = World(publish=publish, clock=Clock(sleep=spare.append))
         world.set_speed(self._speed)
-        sensors = Sensors(publish=publish, seed=self._seed or 1)
+        sensors = self._sensors(publish)
         sensors.attach(world)
         self._injector = Injector(world, sensors=sensors)
         weather = Weather(publish=publish, injector=self._injector)
@@ -116,6 +116,16 @@ class LiveWorld:
             self._twin.attach(world, self._injector)
         world.on_step(lambda live: setattr(self, "now", live.ts_sim))
         return world
+
+    def _sensors(self, publish):
+        """Silk Board's sensors, or a loaded network's when the scenario runs on one (world/net_loader.py)."""
+        profile = self._scenario
+        if (SCENARIO_DIR / f"{self._scenario}.yaml").exists():
+            profile = load_scenario(self._scenario)["profile"]
+        if profile.startswith("net:"):
+            from world.net_loader import load
+            return load(profile[4:]).make_sensors(publish, seed=self._seed or 1)
+        return Sensors(publish=publish, seed=self._seed or 1)
 
     def _load(self, world):
         if (SCENARIO_DIR / f"{self._scenario}.yaml").exists():
