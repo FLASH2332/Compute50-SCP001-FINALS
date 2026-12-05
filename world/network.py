@@ -161,6 +161,7 @@ def _segment(net, edge, way_tags):
 
 
 def load_network_info():
+    from data.cameras import load as load_cameras
     net = sumolib.net.readNet(str(NET_FILE), withPrograms=True)
     features = json.loads(FEATURES_FILE.read_text(encoding="utf-8"))
     crossings = _crossing_widths()
@@ -174,4 +175,5 @@ def load_network_info():
         schools=features["schools"],
         hospitals=features["hospitals"],
         demo_od=features["demo_od"],
+        cameras=[c["id"] for c in load_cameras()],  # ids; full records: data.cameras.load()
     )

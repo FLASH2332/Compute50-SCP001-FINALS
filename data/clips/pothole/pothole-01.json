@@ -1,0 +1,55 @@
+{
+ "clip_id": "pothole-01",
+ "kind": "pothole",
+ "file": "pothole-01.jpg",
+ "credit": "RDD2022 (CRDDC 2022), India subset, CC BY 4.0; image resized",
+ "source": "RDD2022 India, via Hugging Face FelipeS09/urmind-rdd2022 (figshare doi 10.6084/m9.figshare.21431547)",
+ "licence": "CC BY 4.0",
+ "redistribute": true,
+ "model": {
+  "crash": {
+   "name": "tiya1012/vit-accident-image",
+   "revision": "4cd33aad5cae7b044bf28f4396d46dcad6444473",
+   "licence": "Apache-2.0",
+   "note": "ViT-base fine-tuned on the Kaggle \"Accident Detection from CCTV Footage\" set. Used as is. Its card gives test accuracy 0.94 on its own data; we do not claim any accuracy for our clips. Label order is not in its config; the accident index (1) was fixed by checking our own labelled frames (index 0 scored 3 of 4 crash frames low and all normal and pothole frames high, index 1 the reverse). No threshold was tuned."
+  },
+  "vehicles": {
+   "name": "iisc-aim/UVH-26 (UVH-26-MV-YOLOv11-S)",
+   "revision": "4a22412775adb6f97f22735647afee976b4638a0",
+   "licence": "Apache-2.0 (weights), CC BY 4.0 (dataset); cite arXiv:2511.02563",
+   "note": "Bengaluru CCTV vehicle detector, set up by A4 (README, \"Vision setup\")."
+  },
+  "pothole": {
+   "name": "vinothvikas1987/pothole-detection-yolov8",
+   "revision": "b001687443175e43442f63bef4691c3546629def",
+   "licence": "Apache-2.0",
+   "note": "YOLOv8s trained on RDD (Japan, India, Czech). Used as is, class \"Pothole\" (id 3) only."
+  }
+ },
+ "frames": 1,
+ "fps": null,
+ "per_frame": [
+  {
+   "frame": 0,
+   "crash_probability": 0.4152,
+   "counts_by_class": {
+    "LCV": 1
+   },
+   "stopped_vehicles": null,
+   "pothole_boxes": [],
+   "size": [
+    720,
+    720
+   ]
+  }
+ ],
+ "summary": {
+  "crash_confidence": 0.4152,
+  "counts_by_class": {
+   "LCV": 1
+  },
+  "stopped_vehicles": null,
+  "pothole_boxes": 0,
+  "pothole_confidence": 0.0
+ }
+}

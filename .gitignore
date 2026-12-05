@@ -244,3 +244,8 @@ bench/data/*.h5
 # Networks fetched from other projects (licences differ from ours): world/nets/fetch.py
 world/nets/*/*
 !world/nets/*/SOURCE.md
+
+# Crash clip frames: licence of the upstream set not verified, so not committed (data/clips/README.md)
+data/clips/crash/*.jpg
+data/clips/crash/*.png
+data/clips/crash/*.mp4

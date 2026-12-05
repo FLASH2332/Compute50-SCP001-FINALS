@@ -35,7 +35,10 @@ from integration import messages
 from integration.params import Refused, Translator
 from integration.world import LiveWorld
 from world.evaluator import SETTINGS as EVAL_SETTINGS
-from world.network import ROOT
+from data import cameras as camera_data
+from vision import clips as clip_library
+from vision.video import VideoMode
+from world.network import ROOT, load_network_info
 
 log = logging.getLogger("integration")
 NET_FILE = ROOT / "data/recordings/net_info.json.gz"
@@ -122,6 +125,10 @@ class BrainBridge:
             data = message.model_dump(mode="json")
             data["correlation_id"] = data.get("correlation_id") or "system-mode"
             self._process(b.SystemMode.model_validate(data))
+        elif kind == "obs.camera":
+            data = message.model_dump(mode="json")
+            data["correlation_id"] = data.get("correlation_id") or "camera"
+            self._process(b.ObsCamera.model_validate(data))
         elif kind == "event.incident":
             data = message.model_dump(mode="json")
             data["correlation_id"] = data.get("correlation_id") or data["incident_id"]
@@ -312,6 +319,8 @@ async def amain(args):
             controls = console_run.Controls(
                 system.bus, cfg, argparse.Namespace(speed=args.speed, world="real", brains="real"), args.scenario)
             controls.trace, controls.desk, controls.coordinator = system.trace, system.desk, system.coordinator
+            controls.video = VideoMode(camera_data.load(), clip_library.load(), system.live.trigger, system.bus.publish,
+                                       load_network_info(), now=lambda: system.live.now)
             app = create_app(system.bus, system.trace, system.desk, system.explainer, system.parser, cfg, controls,
                              system.playbook)
             server = uvicorn.Server(uvicorn.Config(app, host=cfg["api"]["host"], port=cfg["api"]["port"],

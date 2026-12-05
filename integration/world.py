@@ -18,6 +18,7 @@ from world.executor import Executor
 from world.injector import SCENARIO_DIR, Injector, load_scenario
 from world.outcomes import Outcomes
 from world.sensors import Sensors
+from vision.cameras import CameraAgent
 from world.weather import Weather
 
 log = logging.getLogger("integration.world")
@@ -107,6 +108,8 @@ class LiveWorld:
         weather.attach(world)
         self._context = Context(publish=publish, injector=self._injector)
         self._context.attach(world)
+        self._cameras = CameraAgent(publish)
+        self._cameras.attach(world, self._injector)
         self._executor = Executor(publish)
         self._executor.attach(world)
         self._evaluator = Evaluator(publish, self._executor, weather)
